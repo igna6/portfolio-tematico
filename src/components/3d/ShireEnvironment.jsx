@@ -12,7 +12,8 @@ import {
     GrassTuft,
     CartModel,
     SignpostModel,
-    LanternPost
+    LanternPost,
+    FenceModel
 } from './Models';
 
 const SKY_VERTEX_SHADER = /* glsl */ `
@@ -377,6 +378,13 @@ export function ShireEnvironment() {
 
                 <SignpostModel position={[-2.8, 0, 1.0]} scale={0.8} rotation={[0, 0.5, 0]} />
                 <CartModel position={[-4.5, 0, -1.5]} scale={2.5} rotation={[0, 0.3, 0]} />
+
+                {/* Cercas rústicas de Hobbiton y segundo farol en el sendero */}
+                <FenceModel position={[-2.3, 0, 4.2]} scale={0.9} rotation={[0, 1.48, 0]} />
+                <FenceModel position={[-2.2, 0, 2.4]} scale={0.9} rotation={[0, 1.55, 0]} />
+                <FenceModel position={[2.6, 0, -2.5]} scale={0.9} rotation={[0, 1.25, 0]} />
+                <LanternPost position={[4.1, 0, -6.5]} scale={0.85} rotation={[0, -0.9, 0]} />
+                <pointLight position={[4.1, 1.9, -6.5]} color="#fde047" intensity={2.0} distance={10} decay={2} />
             </Suspense>
 
             {/* ROCAS Y DETALLES DEL SUELO */}

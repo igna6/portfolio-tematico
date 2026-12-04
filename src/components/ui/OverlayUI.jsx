@@ -12,18 +12,23 @@ import {
     Compass
 } from 'lucide-react';
 
-// 📌 10 HABILIDADES Y TECNOLOGÍAS PRINCIPALES CON LOGOS SVG REALES
+// 📌 15 HABILIDADES Y TECNOLOGÍAS PRINCIPALES CON LOGOS SVG REALES
 const SKILLS_DATA = [
+    { title: "JavaScript", category: "LENGUAJE WEB", iconName: "javascript", level: 92, accent: "from-yellow-500/20 to-amber-500/20", bar: "from-yellow-400 to-amber-500", color: "text-yellow-300", border: "hover:border-yellow-400/60" },
+    { title: "TypeScript", category: "TIPADO FUERTE", iconName: "typescript", level: 86, accent: "from-blue-500/20 to-sky-500/20", bar: "from-blue-400 to-sky-500", color: "text-sky-300", border: "hover:border-sky-400/60" },
     { title: "React 19 / Vite", category: "FRONTEND CORE", iconName: "react", level: 92, accent: "from-cyan-500/20 to-blue-500/20", bar: "from-cyan-400 to-blue-500", color: "text-cyan-300", border: "hover:border-cyan-400/60" },
-    { title: "Three.js / R3F", category: "3D & SHADERS", iconName: "threejs", level: 85, accent: "from-purple-500/20 to-indigo-500/20", bar: "from-purple-400 to-indigo-500", color: "text-purple-300", border: "hover:border-purple-400/60" },
+    { title: "HTML5", category: "ESTRUCTURA WEB", iconName: "html5", level: 95, accent: "from-orange-500/20 to-red-500/20", bar: "from-orange-400 to-red-500", color: "text-orange-300", border: "hover:border-orange-400/60" },
+    { title: "CSS3 / Tailwind", category: "DISEÑO & ESTILOS", iconName: "css3", level: 91, accent: "from-sky-500/20 to-blue-600/20", bar: "from-sky-400 to-blue-500", color: "text-blue-300", border: "hover:border-blue-400/60" },
     { title: "Node.js / Express", category: "BACKEND ENGINE", iconName: "nodejs", level: 90, accent: "from-emerald-500/20 to-green-500/20", bar: "from-emerald-400 to-green-500", color: "text-emerald-300", border: "hover:border-emerald-400/60" },
-    { title: "PostgreSQL / SQL", category: "BASES DE DATOS", iconName: "postgresql", level: 86, accent: "from-blue-600/20 to-indigo-600/20", bar: "from-blue-400 to-indigo-500", color: "text-blue-300", border: "hover:border-blue-400/60" },
-    { title: "WebSockets / REST", category: "REAL-TIME SYNC", iconName: "websockets", level: 88, accent: "from-orange-500/20 to-red-500/20", bar: "from-orange-400 to-amber-500", color: "text-orange-300", border: "hover:border-orange-400/60" },
     { title: "Python / Pandas", category: "DATA WRANGLING", iconName: "python", level: 84, accent: "from-amber-500/20 to-yellow-500/20", bar: "from-amber-400 to-yellow-400", color: "text-amber-300", border: "hover:border-amber-400/60" },
-    { title: "OpenCV / NumPy", category: "VISIÓN 3D", iconName: "opencv", level: 78, accent: "from-teal-500/20 to-cyan-500/20", bar: "from-teal-400 to-cyan-400", color: "text-teal-300", border: "hover:border-teal-400/60" },
     { title: "C++ / POO", category: "ALGORITMOS", iconName: "cpp", level: 82, accent: "from-sky-500/20 to-blue-600/20", bar: "from-sky-400 to-blue-500", color: "text-sky-300", border: "hover:border-sky-400/60" },
-    { title: "AI Code Assistants", category: "PROMPTING", iconName: "ai", level: 94, accent: "from-violet-500/20 to-fuchsia-500/20", bar: "from-violet-400 to-fuchsia-400", color: "text-violet-300", border: "hover:border-violet-400/60" },
+    { title: "MongoDB", category: "BASE NOSQL", iconName: "mongodb", level: 84, accent: "from-green-500/20 to-emerald-600/20", bar: "from-green-400 to-emerald-500", color: "text-green-300", border: "hover:border-green-400/60" },
+    { title: "MySQL / PostgreSQL", category: "BASES SQL", iconName: "mysql", level: 86, accent: "from-cyan-600/20 to-amber-500/20", bar: "from-cyan-400 to-amber-400", color: "text-cyan-300", border: "hover:border-cyan-400/60" },
+    { title: "Three.js / R3F", category: "3D & SHADERS", iconName: "threejs", level: 85, accent: "from-purple-500/20 to-indigo-500/20", bar: "from-purple-400 to-indigo-500", color: "text-purple-300", border: "hover:border-purple-400/60" },
+    { title: "WebSockets / REST", category: "REAL-TIME SYNC", iconName: "websockets", level: 88, accent: "from-orange-500/20 to-red-500/20", bar: "from-orange-400 to-amber-500", color: "text-orange-300", border: "hover:border-orange-400/60" },
+    { title: "OpenCV / NumPy", category: "VISIÓN 3D", iconName: "opencv", level: 78, accent: "from-teal-500/20 to-cyan-500/20", bar: "from-teal-400 to-cyan-400", color: "text-teal-300", border: "hover:border-teal-400/60" },
     { title: "Git & GitHub", category: "CI/CD & CONTROL", iconName: "git", level: 91, accent: "from-rose-500/20 to-orange-500/20", bar: "from-rose-400 to-orange-400", color: "text-rose-300", border: "hover:border-rose-400/60" },
+    { title: "VS Code", category: "ENTORNO IDE", iconName: "vscode", level: 94, accent: "from-blue-500/20 to-cyan-500/20", bar: "from-blue-400 to-cyan-400", color: "text-sky-300", border: "hover:border-sky-400/60" },
 ];
 
 // 📌 DATOS DE PROYECTOS (CAPÍTULO II)
@@ -148,12 +153,25 @@ export const OverlayUI = () => {
 
     useEffect(() => setMounted(true), []);
 
-    // Función para volver al inicio (El mapa)
-    const handleReturnToMap = () => {
+    const scrollToOffset = (targetOffset) => {
         if (scroll && scroll.el) {
-            scroll.el.scrollTo({ top: 0, behavior: 'smooth' });
+            const maxScroll = Math.max(1, scroll.el.scrollHeight - scroll.el.clientHeight);
+            scroll.el.scrollTo({ top: maxScroll * targetOffset, behavior: 'smooth' });
         }
     };
+
+    // Función para volver al inicio (El mapa)
+    const handleReturnToMap = () => {
+        scrollToOffset(0);
+    };
+
+    const navItems = [
+        { id: 'map', label: 'Mapa', offset: 0, min: 0, max: 0.125, activeClass: 'bg-amber-500/20 text-amber-200 border-amber-400/50' },
+        { id: 'shire', label: 'I · Inicio', offset: 0.22, min: 0.125, max: 0.355, activeClass: 'bg-amber-500/20 text-amber-200 border-amber-400/50' },
+        { id: 'forest', label: 'II · Proyectos', offset: 0.47, min: 0.355, max: 0.605, activeClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50' },
+        { id: 'moria', label: 'III · Skills', offset: 0.72, min: 0.605, max: 0.855, activeClass: 'bg-orange-500/20 text-orange-200 border-orange-400/50' },
+        { id: 'erebor', label: 'IV · Contacto', offset: 0.96, min: 0.855, max: 1.01, activeClass: 'bg-amber-500/20 text-amber-200 border-amber-400/50' },
+    ];
 
     if (!scroll || !scroll.fixed || !mounted) return null;
 
@@ -163,14 +181,37 @@ export const OverlayUI = () => {
             {/* 👑 LOGO IB. - FIJO EN TODA LA NAVEGACIÓN (Lleva al mapa) */}
             <button
                 onClick={handleReturnToMap}
-                className="fixed top-6 left-6 z-[100] w-12 h-12 flex items-center justify-center bg-slate-950/85 border border-amber-500/30 rounded-xl backdrop-blur-xl hover:border-amber-400/80 hover:shadow-[0_0_20px_rgba(245,158,11,0.35)] hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer pointer-events-auto"
+                className="fixed top-5 left-4 md:top-6 md:left-6 z-[100] w-11 h-11 md:w-12 md:h-12 flex items-center justify-center bg-slate-950/85 border border-amber-500/30 rounded-xl backdrop-blur-xl hover:border-amber-400/80 hover:shadow-[0_0_20px_rgba(245,158,11,0.35)] hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer pointer-events-auto"
                 aria-label="Volver al mapa"
                 title="Volver al Mapa"
             >
-                <span className="font-cinzel text-amber-200 font-bold text-lg tracking-wider group-hover:text-amber-400 transition-colors duration-300">
+                <span className="font-cinzel text-amber-200 font-bold text-base md:text-lg tracking-wider group-hover:text-amber-400 transition-colors duration-300">
                     IB.
                 </span>
             </button>
+
+            {/* 🧭 NAVBAR FLOTANTE PARA IR DIRECTO A CADA SECCIÓN */}
+            <nav
+                aria-label="Navegación de capítulos"
+                className="fixed top-5 right-4 md:right-auto md:left-1/2 md:-translate-x-1/2 md:top-6 z-[100] flex items-center gap-1 md:gap-1.5 p-1.5 rounded-2xl bg-slate-950/80 border border-amber-500/25 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.75)] pointer-events-auto max-w-[calc(100vw-4.75rem)] overflow-x-auto"
+            >
+                {navItems.map((item) => {
+                    const isActive = progress >= item.min && progress < item.max;
+                    return (
+                        <button
+                            key={item.id}
+                            onClick={() => scrollToOffset(item.offset)}
+                            className={`px-2.5 md:px-3.5 py-1.5 rounded-xl font-cinzel text-[10px] md:text-xs font-semibold tracking-wider whitespace-nowrap border transition-all duration-200 cursor-pointer ${
+                                isActive
+                                    ? item.activeClass
+                                    : 'border-transparent text-slate-300/85 hover:text-amber-100 hover:bg-slate-800/60'
+                            }`}
+                        >
+                            {item.label}
+                        </button>
+                    );
+                })}
+            </nav>
 
             <MapIntro scrollProgress={progress} />
 
@@ -203,6 +244,15 @@ export const OverlayUI = () => {
                     </p>
 
                     <div className="mt-5 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-center gap-3">
+                        <a
+                            href="https://www.linkedin.com/in/ignaciobruzzesi/"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/90 border border-slate-700/70 hover:border-sky-400/60 text-slate-200 hover:text-sky-200 text-xs font-medium transition-all duration-200 hover:-translate-y-0.5"
+                        >
+                            <TechIcon name="linkedin" className="w-4 h-4 text-sky-400" />
+                            <span>LinkedIn</span>
+                        </a>
                         <a
                             href="https://github.com/igna6"
                             target="_blank"
@@ -306,11 +356,11 @@ export const OverlayUI = () => {
                 </div>
             </StaticChapterCard>
 
-            {/* 🕯️ CAPÍTULO III: MINAS DE MORIA (10 TECNOLOGÍAS CON ICONOS SVG) */}
+            {/* 🕯️ CAPÍTULO III: MINAS DE MORIA (15 TECNOLOGÍAS CON ICONOS SVG) */}
             <StaticChapterCard progress={progress} start={0.64} end={0.815} position="center">
                 <div className="w-full max-w-5xl">
-                    <div className="text-center mb-5">
-                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-500/10 border border-orange-400/30 mb-2">
+                    <div className="text-center mb-4">
+                        <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 mb-1.5">
                             <span className="w-2 h-2 rounded-full bg-orange-400 animate-pulse" />
                             <span className="font-sans text-orange-300 text-[11px] tracking-[0.2em] uppercase font-semibold">
                                 Capítulo III — Las Minas de Moria
@@ -319,21 +369,24 @@ export const OverlayUI = () => {
                         <h2 className="font-cinzel text-2xl md:text-4xl bg-gradient-to-b from-amber-50 to-orange-200 bg-clip-text text-transparent font-extrabold drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
                             Habilidades &amp; Forja Técnica
                         </h2>
+                        <p className="font-sans text-xs text-slate-300/85 mt-1 tracking-wide">
+                            Resolución eficiente · Aprendizaje autodidacta · Trabajo en equipo
+                        </p>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 md:gap-3">
                         {SKILLS_DATA.map((skill) => (
                             <motion.div
                                 key={skill.title}
-                                whileHover={{ y: -4, scale: 1.02 }}
+                                whileHover={{ y: -3, scale: 1.02 }}
                                 transition={{ duration: 0.2 }}
-                                className={`pointer-events-auto group relative overflow-hidden rounded-2xl bg-slate-950/85 border border-orange-500/25 p-3.5 md:p-4 backdrop-blur-xl transition-all duration-300 ${skill.border} hover:shadow-[0_0_28px_rgba(249,115,22,0.28)] flex flex-col justify-between`}
+                                className={`pointer-events-auto group relative overflow-hidden rounded-2xl bg-slate-950/85 border border-orange-500/25 p-3 backdrop-blur-xl transition-all duration-300 ${skill.border} hover:shadow-[0_0_24px_rgba(249,115,22,0.28)] flex flex-col justify-between`}
                             >
                                 <div className={`absolute inset-0 bg-gradient-to-br ${skill.accent} opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`} />
 
-                                <div className="flex items-start justify-between gap-2 mb-3 relative z-10">
-                                    <div className="p-2 rounded-xl bg-slate-900/95 border border-slate-700/70 group-hover:border-amber-400/50 group-hover:shadow-[0_0_14px_rgba(251,191,36,0.35)] transition-all duration-300">
-                                        <TechIcon name={skill.iconName} className="w-5 h-5" />
+                                <div className="flex items-start justify-between gap-2 mb-2 relative z-10">
+                                    <div className="p-1.5 rounded-xl bg-slate-900/95 border border-slate-700/70 group-hover:border-amber-400/50 group-hover:shadow-[0_0_12px_rgba(251,191,36,0.35)] transition-all duration-300">
+                                        <TechIcon name={skill.iconName} className="w-4 h-4 md:w-5 md:h-5" />
                                     </div>
                                     <span className="text-[9px] font-mono font-bold tracking-wider text-slate-400 group-hover:text-amber-200 transition-colors uppercase text-right leading-tight">
                                         {skill.category}
@@ -341,7 +394,7 @@ export const OverlayUI = () => {
                                 </div>
 
                                 <div className="relative z-10">
-                                    <h3 className={`font-sans text-xs md:text-sm font-bold ${skill.color} tracking-wide mb-2`}>
+                                    <h3 className={`font-sans text-xs font-bold ${skill.color} tracking-wide mb-1.5`}>
                                         {skill.title}
                                     </h3>
                                     <div className="w-full h-1 rounded-full bg-slate-800/90 overflow-hidden">
@@ -355,7 +408,7 @@ export const OverlayUI = () => {
                         ))}
                     </div>
 
-                    <div className="flex justify-center mt-6">
+                    <div className="flex justify-center mt-5">
                         <ScrollToChapterBtn targetPage={7} label="LLEGAR A EREBOR" color="orange" />
                     </div>
                 </div>
@@ -388,28 +441,42 @@ export const OverlayUI = () => {
                         La travesía ha llegado a su destino. ¿Tienes un proyecto, desafío técnico o idea ambiciosa para forjar juntos?
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                    <div className="flex flex-col items-center gap-3 w-full max-w-sm mx-auto">
                         <motion.a
-                            whileHover={{ scale: 1.04, y: -1 }}
-                            whileTap={{ scale: 0.96 }}
+                            whileHover={{ scale: 1.03, y: -1 }}
+                            whileTap={{ scale: 0.97 }}
                             href="mailto:ignacio6bruzzesi@gmail.com"
-                            className="btn-shimmer amber-glow-idle relative overflow-hidden inline-flex items-center justify-center gap-2.5 px-7 py-3.5 bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600 text-slate-950 font-bold font-cinzel text-xs md:text-sm tracking-[0.16em] rounded-xl border border-amber-200 transition-all cursor-pointer w-full sm:w-auto"
+                            className="btn-shimmer amber-glow-idle relative overflow-hidden inline-flex items-center justify-center gap-2.5 px-6 py-3.5 bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600 text-slate-950 font-bold font-cinzel text-xs md:text-sm tracking-[0.15em] rounded-xl border border-amber-200 transition-all cursor-pointer w-full"
                         >
                             <span>INICIAR CONVERSACIÓN</span>
                             <Mail className="w-4 h-4 stroke-[2.5]" />
                         </motion.a>
 
-                        <motion.a
-                            whileHover={{ scale: 1.03, y: -1 }}
-                            whileTap={{ scale: 0.97 }}
-                            href="https://github.com/igna6"
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-slate-900/90 border border-slate-700/80 hover:border-amber-400/60 text-slate-200 hover:text-amber-200 font-cinzel font-semibold text-xs tracking-widest transition-all w-full sm:w-auto"
-                        >
-                            <TechIcon name="github" className="w-4 h-4" />
-                            <span>GITHUB</span>
-                        </motion.a>
+                        <div className="grid grid-cols-2 gap-3 w-full">
+                            <motion.a
+                                whileHover={{ scale: 1.03, y: -1 }}
+                                whileTap={{ scale: 0.97 }}
+                                href="https://www.linkedin.com/in/ignaciobruzzesi/"
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700/80 hover:border-sky-400/60 text-slate-200 hover:text-sky-200 font-cinzel font-semibold text-xs tracking-widest transition-all w-full"
+                            >
+                                <TechIcon name="linkedin" className="w-4 h-4 text-sky-400" />
+                                <span>LINKEDIN</span>
+                            </motion.a>
+
+                            <motion.a
+                                whileHover={{ scale: 1.03, y: -1 }}
+                                whileTap={{ scale: 0.97 }}
+                                href="https://github.com/igna6"
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700/80 hover:border-amber-400/60 text-slate-200 hover:text-amber-200 font-cinzel font-semibold text-xs tracking-widest transition-all w-full"
+                            >
+                                <TechIcon name="github" className="w-4 h-4" />
+                                <span>GITHUB</span>
+                            </motion.a>
+                        </div>
                     </div>
 
                     <button

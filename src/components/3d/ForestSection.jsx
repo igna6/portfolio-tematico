@@ -11,6 +11,7 @@ import {
     FallenLog,
     GlowingMushrooms,
     GrassPatch,
+    GrassTuft,
     HobbitCharacter
 } from './Models';
 
@@ -246,8 +247,13 @@ export function ForestSection() {
                 <GrassPatch position={[-1.4, 0, -1.2]} scale={0.9} rotation={[0, 0.4, 0]} />
                 <GrassPatch position={[1.5, 0, -1.0]} scale={0.85} rotation={[0, 1.7, 0]} />
                 <GrassPatch position={[-3.8, 0, 0.2]} scale={1.0} rotation={[0, -0.6, 0]} />
+                <GrassTuft position={[-2.6, 0, -2.9]} scale={0.65} rotation={[0, 0.8, 0]} />
+                <GrassTuft position={[2.9, 0, -2.5]} scale={0.6} rotation={[0, -1.2, 0]} />
+                <GrassTuft position={[2.4, 0, 1.6]} scale={0.7} rotation={[0, 2.2, 0]} />
                 <Rock1 position={[-3.5, 0, 2.5]} scale={1.1} rotation={[0, 0.5, 0]} />
                 <Rock2 position={[3.5, 0, 2.0]} scale={1.2} rotation={[0, -0.7, 0]} />
+                <Rock1 position={[1.2, 0, -4.8]} scale={0.85} rotation={[0, 1.4, 0]} />
+                <Rock2 position={[-1.5, 0, -5.0]} scale={0.9} rotation={[0, -0.4, 0]} />
             </Suspense>
         </group>
     );

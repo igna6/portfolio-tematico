@@ -370,3 +370,22 @@ export function HobbitCharacter(props) {
         </ModelErrorBoundary>
     );
 }
+
+// 🪵 Cerca rústica de Hobbiton (fence.glb)
+export function FenceModel(props) {
+    return (
+        <ModelErrorBoundary
+            path="/models/fence.glb"
+            fallback={
+                <mesh position={props.position} scale={props.scale || 1}>
+                    <boxGeometry args={[1.6, 0.7, 0.15]} />
+                    <meshStandardMaterial color="#5c3a21" roughness={0.9} />
+                </mesh>
+            }
+        >
+            <Suspense fallback={null}>
+                <SafeModel path="/models/fence.glb" {...props} />
+            </Suspense>
+        </ModelErrorBoundary>
+    );
+}
