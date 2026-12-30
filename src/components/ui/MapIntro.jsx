@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { useScroll } from '@react-three/drei';
+import React, { useState, useEffect, useRef } from 'react';
+import { scrollStore } from '../3d/scrollStore';
+import { CHAPTERS, MAP_END } from '../3d/timeline';
 import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'framer-motion';
-import mapBg from '../../assets/map-bg.png';
+import mapBg from '../../assets/map-bg.webp';
 
 const PINS = [
     {
@@ -47,8 +48,7 @@ const PINS = [
     }
 ];
 
-export const MapIntro = React.memo(function MapIntro({ scrollProgress = 0 }) {
-    const scroll = useScroll();
+export const MapIntro = React.memo(function MapIntro() {
     const shouldReduceMotion = useReducedMotion();
     const [hoveredPin, setHoveredPin] = useState(null);
 
@@ -69,9 +69,19 @@ export const MapIntro = React.memo(function MapIntro({ scrollProgress = 0 }) {
     const lanternX = useTransform(smoothPxX, (x) => x - 340);
     const lanternY = useTransform(smoothPxY, (y) => y - 340);
 
-    const zoomProgress = Math.min(1, Math.max(0, scrollProgress / 0.08));
-    const mapOpacity = Math.max(0, 1 - zoomProgress);
-    const isVisible = mapOpacity > 0.005;
+    // El zoom del mapa se escribe directo en el DOM: scrollear no vuelve a renderizar React
+    const [isVisible, setIsVisible] = useState(true);
+    const rootRef = useRef(null);
+    const zoomRef = useRef(null);
+    useEffect(() => scrollStore.subscribe((u) => {
+        const z = Math.min(1, Math.max(0, u / MAP_END));
+        setIsVisible(z < 0.995);
+        if (!rootRef.current || !zoomRef.current) return;
+        rootRef.current.style.opacity = 1 - z * z;
+        rootRef.current.style.setProperty('--map-ui', Math.max(0, 1 - z * 3.5));
+        rootRef.current.inert = z > 0.25;
+        zoomRef.current.style.transform = shouldReduceMotion ? 'none' : `scale3d(${1 + z * 0.75}, ${1 + z * 0.75}, 1)`;
+    }), [shouldReduceMotion, isVisible]);
 
     useEffect(() => {
         if (shouldReduceMotion || !isVisible) return;
@@ -99,17 +109,15 @@ export const MapIntro = React.memo(function MapIntro({ scrollProgress = 0 }) {
 
     if (!isVisible) return null;
 
-    const mapScale = shouldReduceMotion ? 1.0 : 1.0 + zoomProgress * 0.75;
-    const uiOpacity = Math.max(0, 1 - zoomProgress * 3.5);
-
     return (
         <div
             className="absolute inset-0 z-50 overflow-hidden select-none pointer-events-none"
-            style={{ opacity: mapOpacity }}
+            ref={rootRef}
         >
             <div
                 className="absolute inset-0 flex items-center justify-center pointer-events-none"
-                style={{ transformOrigin: '30% 50%', transform: `scale3d(${mapScale}, ${mapScale}, 1)` }}
+                ref={zoomRef}
+                style={{ transformOrigin: '30% 50%' }}
             >
                 {/* Mapa dimensionado a 105vw/105vh y sin filter CSS en vivo (ahorra ~50% de fill-rate en GPU) */}
                 <motion.img
@@ -150,7 +158,7 @@ export const MapIntro = React.memo(function MapIntro({ scrollProgress = 0 }) {
                     viewBox="0 0 100 100"
                     preserveAspectRatio="none"
                     className="pointer-events-none absolute inset-0 w-full h-full z-15"
-                    style={{ opacity: uiOpacity * 0.65 }}
+                    style={{ opacity: 'calc(var(--map-ui, 1) * 0.65)' }}
                 >
                     <path
                         d="M 30 50 Q 42 40 54 42 Q 51 54 43 63 Q 58 52 72 35"
@@ -164,7 +172,7 @@ export const MapIntro = React.memo(function MapIntro({ scrollProgress = 0 }) {
 
                 <div
                     className="pointer-events-none absolute inset-x-0 top-20 md:top-22 z-20 flex flex-col items-center text-center px-4"
-                    style={{ opacity: uiOpacity }}
+                    style={{ opacity: 'var(--map-ui, 1)' }}
                 >
                     <span className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.28em] text-amber-300/90 mb-1 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
                         Travesía Interactiva 3D · Tierra Media
@@ -174,7 +182,7 @@ export const MapIntro = React.memo(function MapIntro({ scrollProgress = 0 }) {
                     </h2>
                 </div>
 
-                <div className="absolute inset-0 w-full h-full pointer-events-none z-20" style={{ opacity: uiOpacity }}>
+                <div className="absolute inset-0 w-full h-full pointer-events-none z-20" style={{ opacity: 'var(--map-ui, 1)' }}>
                     {PINS.map((pin) => {
                         const isHovered = hoveredPin === pin.id;
                         return (
@@ -192,12 +200,7 @@ export const MapIntro = React.memo(function MapIntro({ scrollProgress = 0 }) {
                                 onFocus={() => setHoveredPin(pin.id)}
                                 onBlur={() => setHoveredPin(null)}
                                 onClick={() => {
-                                    const targetPages = { shire: 1.5, forest: 3.5, moria: 5.5, erebor: 7.5 };
-                                    const scroller = scroll?.el;
-                                    if (scroller) {
-                                        const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
-                                        scroller.scrollTo({ top: maxScroll * ((targetPages[pin.id] || 1.5) / 8), behavior: 'smooth' });
-                                    }
+                                    scrollStore.goTo(CHAPTERS.find((c) => c.id === pin.id).stop);
                                 }}
                             >
                                 {pin.pulse && !shouldReduceMotion && (
@@ -218,7 +221,7 @@ export const MapIntro = React.memo(function MapIntro({ scrollProgress = 0 }) {
                                     <span className="w-1.5 h-1.5 rounded-full bg-stone-950" />
                                 </div>
                                 <div
-                                    className="mt-2.5 px-3.5 py-2.5 fantasy-card border rounded-2xl text-center z-10 w-[178px] md:w-[210px]"
+                                    className="mt-2.5 px-3.5 py-2.5 fantasy-card border rounded-2xl text-center z-10 sm:w-[178px] md:w-[210px]"
                                     style={{
                                         transformOrigin: 'top center',
                                         borderColor: pin.color + (isHovered ? 'bb' : '50'),
@@ -227,13 +230,13 @@ export const MapIntro = React.memo(function MapIntro({ scrollProgress = 0 }) {
                                         opacity: isHovered ? 1 : pin.pulse ? 0.96 : 0.86
                                     }}
                                 >
-                                    <span className="text-[9px] font-sans uppercase tracking-[0.2em] block font-bold mb-0.5" style={{ color: pin.color }}>
+                                    <span className="text-[9px] font-sans uppercase tracking-[0.2em] hidden sm:block font-bold mb-0.5" style={{ color: pin.color }}>
                                         {pin.label}
                                     </span>
-                                    <span className="text-xs font-cinzel font-bold text-amber-100 block leading-tight">
+                                    <span className="text-xs font-cinzel font-bold text-amber-100 block whitespace-nowrap leading-tight">
                                         {pin.name}
                                     </span>
-                                    <span className="text-[10px] font-sans text-slate-300/95 block mt-1 leading-snug">
+                                    <span className="text-[11px] font-sans text-slate-300/95 hidden sm:block mt-1 leading-snug">
                                         {pin.desc}
                                     </span>
                                 </div>

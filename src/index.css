@@ -197,11 +197,13 @@ body {
 
 .astrolabe-cw {
     animation: astrolabe-spin 95s linear infinite;
+    transform-box: fill-box;
     transform-origin: center;
 }
 
 .astrolabe-ccw {
     animation: astrolabe-spin-reverse 68s linear infinite;
+    transform-box: fill-box;
     transform-origin: center;
 }
 
@@ -389,18 +391,6 @@ a[data-fx="cyan"]:active {
     }
 }
 
-/* Pista del carrusel horizontal 3D de proyectos con variable CSS reactiva */
-.lotr-carousel-track {
-    --track-gap: 24px;
-    gap: var(--track-gap);
-}
-
-@media (min-width: 640px) {
-    .lotr-carousel-track {
-        --track-gap: 40px;
-    }
-}
-
 /* Grilla Bento asimétrica de 6 bloques con esquinas rectas (0px) y bordes 1px */
 .lotr-bento-grid {
     display: grid;
@@ -419,7 +409,8 @@ a[data-fx="cyan"]:active {
 @media (min-width: 1024px) {
     .lotr-bento-grid {
         grid-template-columns: 1.35fr 0.95fr 1.05fr;
-        grid-template-rows: 220px 220px 230px;
+        /* Las filas ceden alto en notebooks para que la grilla nunca se corte */
+        grid-template-rows: repeat(3, clamp(148px, calc((100vh - 230px) / 3), 224px));
         grid-template-areas:
             "a b c"
             "a d c"
@@ -454,11 +445,6 @@ a[data-fx="cyan"]:active {
     100% { transform: rotate(2.8deg); }
 }
 
-@keyframes rig-bough-sway {
-    0% { transform: rotate(-2.1deg); }
-    100% { transform: rotate(1.9deg); }
-}
-
 @keyframes rig-flame-dance {
     0% { transform: scaleY(0.88) scaleX(1.04) skewX(-3deg); }
     50% { transform: scaleY(1.12) scaleX(0.95) skewX(2.5deg); }
@@ -468,18 +454,6 @@ a[data-fx="cyan"]:active {
 @keyframes rig-smoke-wave {
     0% { transform: translate3d(0, 0, 0) scaleX(0.96); opacity: 0.42; }
     100% { transform: translate3d(6px, -8px, 0) scaleX(1.08); opacity: 0.68; }
-}
-
-@keyframes rig-wing-flap {
-    0% { transform: scaleY(1); }
-    100% { transform: scaleY(0.28); }
-}
-
-@keyframes rig-bird-drift {
-    0% { transform: translate3d(-12vw, 4px, 0); opacity: 0; }
-    10% { opacity: 0.85; }
-    90% { opacity: 0.85; }
-    100% { transform: translate3d(108vw, -22px, 0); opacity: 0; }
 }
 
 @keyframes rig-swanboat-glide {
@@ -492,101 +466,64 @@ a[data-fx="cyan"]:active {
     100% { transform: translate3d(3%, 0, 0); }
 }
 
-@keyframes rig-float-gem {
-    0% { transform: translate3d(0, 5px, 0); }
-    100% { transform: translate3d(0, -7px, 0); }
-}
-
 .rig-sails {
-    transform-box: fill-box;
-    transform-origin: center;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-windmill-spin 26s linear infinite;
 }
 
 .rig-gear-large {
-    transform-box: fill-box;
-    transform-origin: center;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-windmill-spin 24s linear infinite;
 }
 
 .rig-gear-small {
-    transform-box: fill-box;
-    transform-origin: center;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-gear-ccw 16s linear infinite;
 }
 
 .rig-pendulum {
-    transform-box: fill-box;
-    transform-origin: 50% 0%;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-pendulum-slow 4.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
 }
 
 .rig-pendulum-alt {
-    transform-box: fill-box;
-    transform-origin: 50% 0%;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-pendulum-slow 5.6s -2.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
 }
 
 .rig-heavy-chain {
-    transform-box: fill-box;
-    transform-origin: 50% 0%;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-pendulum-deep 6.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
 }
 
 .rig-heavy-chain-alt {
-    transform-box: fill-box;
-    transform-origin: 50% 0%;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-pendulum-deep 7.1s -3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
 }
 
-.rig-bough-left {
-    transform-box: fill-box;
-    transform-origin: 0% 20%;
-    animation: rig-bough-sway 6.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
-}
-
-.rig-bough-right {
-    transform-box: fill-box;
-    transform-origin: 100% 20%;
-    animation: rig-bough-sway 7.4s -2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
-}
-
 .rig-flame {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-flame-dance 0.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
 }
 
 .rig-flame-fast {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-flame-dance 0.68s -0.3s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
 }
 
 .rig-smoke {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-smoke-wave 4.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
-}
-
-.rig-wing {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: rig-wing-flap 0.55s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
-}
-
-.rig-wing-eagle {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: rig-wing-flap 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
-}
-
-.rig-bird-flight-1 {
-    animation: rig-bird-drift 28s linear infinite;
-}
-
-.rig-bird-flight-2 {
-    animation: rig-bird-drift 34s -14s linear infinite;
 }
 
 .rig-swanboat {
@@ -595,10 +532,6 @@ a[data-fx="cyan"]:active {
 
 .rig-magma-wave {
     animation: rig-magma-flow 6.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
-}
-
-.rig-arkenstone {
-    animation: rig-float-gem 4.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
 }
 
 @keyframes rig-hobbit-breathe {
@@ -646,8 +579,8 @@ a[data-fx="cyan"]:active {
 }
 
 .rig-grass {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
+    transform-box: view-box;
+    transform-origin: 0 0;
     animation: rig-grass-sway 3.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
 }
 
@@ -664,11 +597,6 @@ a[data-fx="cyan"]:active {
 @keyframes rig-moonbeam-pulse {
     0% { transform: rotate(-1.6deg) scaleX(0.94); opacity: 0.24; }
     100% { transform: rotate(1.6deg) scaleX(1.06); opacity: 0.46; }
-}
-
-@keyframes rig-lava-glow {
-    0% { opacity: 0.58; transform: scaleY(0.96); }
-    100% { opacity: 0.92; transform: scaleY(1.04); }
 }
 
 .rig-cloud-slow {
@@ -692,9 +620,86 @@ a[data-fx="cyan"]:active {
     animation: rig-magma-flow 8.2s -3.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate-reverse;
 }
 
-.rig-lava-breathe {
-    transform-origin: 50% 100%;
-    animation: rig-lava-glow 3.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+/* ═══════════════ ESCENARIOS 2D: PIVOTES EN EL ORIGEN LOCAL (0, 0) DE CADA PIEZA ═══════════════
+   Cada pieza se ubica con un <g transform="translate(...)"> y se anima en un <g> interior, así
+   gira o se balancea sobre su punto de apoyo real y nunca se despega del escenario. */
+.stage-paused * {
+    animation-play-state: paused !important;
+}
+
+.rig-rays, .rig-spin-slow, .rig-spin-rev, .rig-sway, .rig-bough, .rig-flap, .rig-dragon-wing,
+.rig-float, .rig-breathe, .rig-lid, .rig-blink, .rig-twinkle, .rig-water {
+    transform-box: view-box;
+    transform-origin: 0 0;
+}
+
+@keyframes rig-spin { to { transform: rotate(360deg); } }
+@keyframes rig-spin-back { to { transform: rotate(-360deg); } }
+@keyframes rig-sway { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg); } }
+@keyframes rig-flap { from { transform: scaleY(1.1); } to { transform: scaleY(-0.35); } }
+@keyframes rig-dragon-flap { from { transform: scaleY(1.05); } to { transform: scaleY(-0.45); } }
+@keyframes rig-fly { from { transform: translate(-120px, 30px); } to { transform: translate(1620px, -30px); } }
+@keyframes rig-float { from { transform: translateY(4px); } to { transform: translateY(-5px); } }
+@keyframes rig-breathe { from { transform: scaleY(0.97); } to { transform: scaleY(1.04); } }
+@keyframes rig-glow { from { opacity: 0.6; } to { opacity: 1; } }
+@keyframes rig-twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+@keyframes rig-water { from { transform: translateX(-16px); opacity: 0.55; } to { transform: translateX(16px); opacity: 1; } }
+@keyframes rig-lid { 0%, 58%, 100% { transform: scaleY(1); opacity: 1; } 66%, 90% { transform: scaleY(0.1); opacity: 0; } }
+@keyframes rig-blink { 0%, 30%, 100% { opacity: 0; } 36%, 60% { opacity: 0.9; } 63% { opacity: 0; } 66%, 88% { opacity: 0.9; } }
+@keyframes rig-smaug {
+    0% { transform: translate(760px, -70px); }
+    50% { transform: translate(-260px, -10px); }
+    100% { transform: translate(-1300px, -110px); }
+}
+@keyframes rig-mote-firefly {
+    0%, 100% { transform: translate(0, 0); opacity: 0; }
+    25% { opacity: 1; }
+    50% { transform: translate(16px, -20px); opacity: 0.35; }
+    75% { opacity: 1; }
+}
+@keyframes rig-mote-ember {
+    0% { transform: translate(0, 0); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translate(26px, -300px); opacity: 0; }
+}
+@keyframes rig-mote-leaf {
+    0% { transform: translate(0, -40px) rotate(0deg); opacity: 0; }
+    12% { opacity: 0.95; }
+    50% { transform: translate(-60px, 200px) rotate(170deg); }
+    88% { opacity: 0.95; }
+    100% { transform: translate(-20px, 460px) rotate(340deg); opacity: 0; }
+}
+
+.rig-rays { animation: rig-spin 160s linear infinite; }
+.rig-spin-slow { animation: rig-spin 90s linear infinite; }
+.rig-spin-rev { animation: rig-spin-back 70s linear infinite; }
+.rig-sway { animation: rig-sway 6s ease-in-out infinite alternate; }
+.rig-bough { animation: rig-sway 7.5s ease-in-out infinite alternate; }
+.rig-flap { animation: rig-flap 0.5s ease-in-out infinite alternate; }
+.rig-dragon-wing { animation: rig-dragon-flap 0.95s ease-in-out infinite alternate; }
+.rig-fly { animation: rig-fly 46s linear infinite; }
+.rig-smaug { animation: rig-smaug 34s -13s linear infinite; }
+.rig-float { animation: rig-float 3.6s ease-in-out infinite alternate; }
+.rig-breathe { animation: rig-breathe 3.8s ease-in-out infinite alternate; }
+.rig-lid { animation: rig-lid 11s ease-in-out infinite; }
+.rig-blink { animation: rig-blink 9s linear infinite; }
+.rig-glow { animation: rig-glow 2.6s ease-in-out infinite alternate; }
+.rig-twinkle { animation: rig-twinkle 4.2s ease-in-out infinite; }
+.rig-water { animation: rig-water 5s ease-in-out infinite alternate; }
+.rig-mote-firefly { animation: rig-mote-firefly 8s ease-in-out infinite; }
+.rig-mote-ember { animation: rig-mote-ember 7s linear infinite; }
+.rig-mote-leaf { animation: rig-mote-leaf 15s linear infinite; }
+
+/* Hojas de las Puertas de Durin: sillares de piedra en hiladas trabadas */
+.durin-stone {
+    background-color: #171b22;
+    background-image:
+        radial-gradient(ellipse at 50% 45%, rgba(125, 211, 252, 0.13), transparent 62%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.55)),
+        linear-gradient(0deg, rgba(0, 0, 0, 0.42) 2px, transparent 2px),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='180'%3E%3Cpath d='M1 0V90M111 90V180' stroke='%23000' stroke-opacity='.42' stroke-width='2'/%3E%3C/svg%3E");
+    background-size: 100% 100%, 100% 100%, 100% 90px, 220px 180px;
+    background-repeat: no-repeat, no-repeat, repeat, repeat;
 }
 
 /* Accessibility: reduced motion keeps opacity/color transitions, removes transform motion */
@@ -723,36 +728,20 @@ a[data-fx="cyan"]:active {
     .aura-pulse-slow,
     .rune-ripple-wave,
     .forge-sheen-bar,
-    .rig-sails,
-    .rig-gear-large,
-    .rig-gear-small,
-    .rig-pendulum,
-    .rig-pendulum-alt,
-    .rig-heavy-chain,
-    .rig-heavy-chain-alt,
-    .rig-bough-left,
-    .rig-bough-right,
-    .rig-flame,
-    .rig-flame-fast,
-    .rig-smoke,
-    .rig-wing,
-    .rig-wing-eagle,
-    .rig-bird-flight-1,
-    .rig-bird-flight-2,
-    .rig-swanboat,
-    .rig-magma-wave,
-    .rig-magma-wave-rev,
-    .rig-arkenstone,
-    .rig-hobbit-torso,
-    .rig-hobbit-head,
-    .rig-cloak-outer,
-    .rig-cloak-inner,
-    .rig-grass,
-    .rig-cloud-slow,
-    .rig-cloud-alt,
-    .rig-mist-drift,
-    .rig-moonbeam,
-    .rig-lava-breathe {
-        animation: none;
+    [class*="rig-"] {
+        animation: none !important;
     }
+}
+/* Galería horizontal de proyectos (Acto II) */
+.gallery-mock .lotr-glass {
+    border-color: transparent;
+    border-radius: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.gallery-crt {
+    background:
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.38) 100%);
 }

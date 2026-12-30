@@ -8,27 +8,24 @@ import {
     Maximize2,
     Minimize2,
     Mail,
-    Compass,
-    ChevronLeft,
-    ChevronRight
+    Compass
 } from 'lucide-react';
 import { PROFILE_DATA } from '../../data/portfolioData';
 import { TechIcon } from './TechIcon';
 import {
     MiddleEarthPreloader,
-    ProceduralShireWorld,
-    ProceduralLothlorienWorld,
-    ProceduralMoriaWorld,
-    ProceduralEreborWorld,
     EditorialClickFXCanvas
 } from './LotrScenesCanvas';
 import {
-    KickGiveawayPreview,
     InnovaTradePreview,
     MiddleEarth3DPreview,
     OtherProjectsListPanel
 } from './ProjectMockupPreviews';
-import { HobbitTraveler2D } from './HobbitTraveler2D';
+import { ProjectGallery, galleryPhaseFor } from './ProjectGallery';
+import { ShireScene } from './scenes/ShireScene';
+import { LorienScene } from './scenes/LorienScene';
+import { MoriaScene } from './scenes/MoriaScene';
+import { EreborScene } from './scenes/EreborScene';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smoothstep = (e0, e1, x) => {
@@ -78,9 +75,13 @@ const STACK_CATEGORIES = [
             { name: 'Git', icon: 'git' },
             { name: 'GitHub', icon: 'github' },
             { name: 'VS Code', icon: 'vscode' },
+            { name: 'Claude Code', icon: 'claudecode' },
+            { name: 'Antigravity', icon: 'antigravity' },
         ],
     },
 ];
+
+// Numeración de las tarjetas según su posición en el carrusel
 
 const NAV_CHAPTERS = [
     { id: 'sobre-mi', label: 'Sobre mí', realm: 'La Comarca' },
@@ -137,6 +138,7 @@ function DoorsOfDurinHalf({ side = 'left' }) {
     return (
         <svg
             viewBox={isLeft ? '0 0 200 440' : '200 0 200 440'}
+            preserveAspectRatio={isLeft ? 'xMaxYMid meet' : 'xMinYMid meet'}
             className="w-full max-w-[210px] sm:max-w-[250px] h-[340px] sm:h-[410px] text-[#bae6fd] drop-shadow-[0_0_12px_rgba(125,211,252,0.55)]"
             fill="none"
             aria-hidden="true"
@@ -209,13 +211,36 @@ function useArgentinaClock() {
     return timeStr;
 }
 
+// Cuánto sobresale un bloque respecto del alto visible (0 si entra completo)
+function useStageOverflow(headerSpace = 84, bottomSpace = 24) {
+    const ref = useRef(null);
+    const [overflow, setOverflow] = useState(0);
+    useEffect(() => {
+        const el = ref.current;
+        if (!el) return undefined;
+        const measure = () => setOverflow(Math.max(0, el.offsetHeight + headerSpace + bottomSpace - window.innerHeight));
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        window.addEventListener('resize', measure);
+        measure();
+        return () => {
+            ro.disconnect();
+            window.removeEventListener('resize', measure);
+        };
+    }, [headerSpace, bottomSpace]);
+    return [ref, overflow];
+}
+
 export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
     const clock = useArgentinaClock();
+    const [aboutRef, aboutOverflow] = useStageOverflow();
+    const [bentoRef, bentoOverflow] = useStageOverflow();
+    const [contactRef, contactOverflow] = useStageOverflow();
     const heatmap = useMemo(() => buildCommitHeatmap(), []);
 
     // Referencias a los 4 actos de Scrollytelling fijados
     const act1Ref = useRef(null); // La Comarca (Hero -> Caminata -> Sobre mí & Stack)
-    const act2Ref = useRef(null); // Lothlórien (Cortina élfica -> Carrusel 3D Proyectos)
+    const act2Ref = useRef(null); // Lothlórien (Cortina élfica -> Galería horizontal de proyectos)
     const act3Ref = useRef(null); // Minas de Moria (Puertas de Durin -> Bento Grid Crónicas)
     const act4Ref = useRef(null); // Erebor (Salón del Trono Contacto -> Finale Mapa & Wordmark)
 
@@ -237,16 +262,52 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
 
     const projectCards = useMemo(() => [
         {
+            id: 'electromundo',
+            category: 'TIENDA ONLINE · E-COMMERCE',
+            title: 'ElectroMundo Hogar',
+            subtitle: 'Tienda de electrodomésticos, climatización y tecnología con buscador, carrito y pedidos coordinados por WhatsApp.',
+            meta: 'REACT · REST',
+            tint: '#5fd9e6',
+            linkLabel: 'Visitar tienda',
+            href: 'https://electromundohogar.com.ar/',
+            shot: {
+                src: `${import.meta.env.BASE_URL}projects/electromundo.webp`,
+                width: 1280,
+                height: 1246,
+                alt: 'Portada de ElectroMundo Hogar con el banner principal y productos de climatización',
+            },
+        },
+        {
+            id: 'maraton-42k',
+            category: 'APP DE ENTRENAMIENTO · RUNNING',
+            title: 'Maratón 42K Tracker',
+            subtitle: 'Plan de 26 semanas hacia los 42K con planificador, zonas de ritmo, logros, coach con IA e importación de archivos .FIT.',
+            meta: 'REACT · FIREBASE',
+            tint: '#9db8d9',
+            linkLabel: 'Abrir app',
+            href: 'https://maraton-42k-tracker.vercel.app/',
+            shot: {
+                src: `${import.meta.env.BASE_URL}projects/maraton-42k.webp`,
+                width: 1280,
+                height: 1018,
+                alt: 'Panel de Maratón 42K Tracker con la cuenta regresiva, el plan semanal y los objetivos',
+            },
+        },
+        {
             id: 'kick',
             category: 'PLATAFORMA EN TIEMPO REAL · WEBSOCKETS',
             title: 'KICK Chat Giveaway',
             subtitle: 'Gestión de sorteos sincronizando el chat en vivo de Kick con alta concurrencia y OAuth 2.1.',
             meta: 'ROSARIO · 2026',
             tint: '#6ee7b7',
-            linkLabel: 'Ver código',
-            href: PROFILE_DATA.github,
-            preview: <KickGiveawayPreview />,
-            badgeChar: 'I',
+            linkLabel: 'Abrir app',
+            href: 'https://app-sorteos-three.vercel.app/',
+            shot: {
+                src: `${import.meta.env.BASE_URL}projects/kick-giveaway.webp`,
+                width: 1280,
+                height: 850,
+                alt: 'Pantalla inicial de la app de sorteos, con una temática para cada canal',
+            },
         },
         {
             id: 'innovatrade',
@@ -255,10 +316,9 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
             subtitle: 'Análisis de mercado con Python Pandas, ingesta de Yahoo Finance API y persistencia SQL.',
             meta: 'PYTHON · SQL · 2026',
             tint: '#e5b869',
-            linkLabel: 'Explorar demo',
-            href: PROFILE_DATA.github,
+            linkLabel: 'Ver código',
+            href: 'https://github.com/igna6/tpi-soporte-2026-grupo15',
             preview: <InnovaTradePreview />,
-            badgeChar: 'II',
         },
         {
             id: 'middle-earth-3d',
@@ -270,7 +330,6 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
             linkLabel: 'Entrar al 3D',
             onAction: onEnter3D,
             preview: <MiddleEarth3DPreview onEnter3D={onEnter3D} onPrefetch3D={onPrefetch3D} />,
-            badgeChar: 'III',
         },
         {
             id: 'archive',
@@ -282,7 +341,6 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
             linkLabel: 'Ver GitHub',
             href: PROFILE_DATA.github,
             preview: <OtherProjectsListPanel />,
-            badgeChar: 'IV',
         },
     ], [onEnter3D, onPrefetch3D]);
 
@@ -382,7 +440,7 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
         } else if (target === 'sobre-mi') {
             scrollToActPhase(act1Ref, 0.64);
         } else if (target === 'proyectos') {
-            scrollToActPhase(act2Ref, 0.22);
+            scrollToActPhase(act2Ref, 0.2);
         } else if (target === 'cronicas') {
             scrollToActPhase(act3Ref, 0.56);
         } else if (target === 'contacto') {
@@ -391,11 +449,7 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
     }, [scrollToActPhase]);
 
     const jumpToProjectCard = useCallback((cardIndex) => {
-        const total = projectCards.length;
-        const cardT = total > 1 ? cardIndex / (total - 1) : 0;
-        // En Acto II el carrusel corre entre p2 = 0.18 y p2 = 0.90
-        const targetPhase = 0.18 + cardT * 0.72;
-        scrollToActPhase(act2Ref, targetPhase);
+        scrollToActPhase(act2Ref, galleryPhaseFor(cardIndex, projectCards.length));
     }, [projectCards.length, scrollToActPhase]);
 
     const toggleFullscreen = () => {
@@ -434,16 +488,19 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
     const aboutEnter = smoothstep(0.36, 0.56, sc.p1);
     const aboutExit = 1 - smoothstep(0.91, 0.99, sc.p1);
     const aboutOpacity = aboutEnter * aboutExit;
-    const shireDarkScrim = smoothstep(0.28, 0.54, sc.p1) * 0.84;
+    const shireDarkScrim = smoothstep(0.28, 0.54, sc.p1) * 0.92;
     const act1CurtainEnd = smoothstep(0.92, 1.0, sc.p1);
 
-    // ACTO II: Lothlórien (0..0.16 Cortina horizontal élfica que se abre con clip-path -> 0.16..0.92 Carrusel 3D Proyectos)
-    const forestCurtainOpen = smoothstep(0.01, 0.17, sc.p2);
+    // Si el contenido de un acto no entra en la pantalla, el propio scroll lo desplaza.
+    const aboutShift = -aboutOverflow * clamp01((sc.p1 - 0.6) / 0.26);
+    const bentoShift = -bentoOverflow * clamp01((sc.p3 - 0.38) / 0.48);
+    const contactShift = -contactOverflow * clamp01((sc.p4 - 0.12) / 0.26);
+
+    // ACTO II: Lothlórien (0..0.16 Cortina horizontal élfica que se abre con clip-path -> 0.16..0.92 Galería horizontal de proyectos)
+    const forestCurtainOpen = smoothstep(0.0, 0.08, sc.p2);
     const forestInsetPct = (1 - forestCurtainOpen) * 49.6; // 49.6% arriba y abajo = hendidura fina de luz
     const carouselT = clamp01((sc.p2 - 0.18) / 0.72);
-    const activeCardFloat = carouselT * (projectCards.length - 1);
-    const activeCardRound = Math.round(activeCardFloat);
-    const forestExitDark = smoothstep(0.92, 1.0, sc.p2);
+    const forestExitDark = smoothstep(0.94, 1.0, sc.p2);
 
     // ACTO III: Minas de Moria (0..0.24 Las Puertas de Durin se parten a izquierda y derecha -> 0.20..0.92 Bento Grid)
     const durinOpenT = smoothstep(0.05, 0.26, sc.p3);
@@ -578,29 +635,16 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
                 <div className="sticky top-0 w-full h-screen overflow-hidden bg-[#0c0a07]">
 
                     {/* Mundo generado 2D en movimiento de La Comarca (cielo, río, colinas, Smial, molino, farol y aves) */}
-                    <ProceduralShireWorld scrollProgress={sc.p1} />
+                    <ShireScene scrollProgress={sc.p1} walk={hobbitWalkT} />
 
                     {/* Viñeta cinematográfica suave permanente en bordes para profundidad */}
                     <div
                         className="pointer-events-none absolute inset-0"
                         style={{
                             background:
-                                'linear-gradient(180deg, rgba(10,8,5,0.48) 0%, rgba(10,8,5,0.06) 38%, rgba(10,8,5,0.34) 78%, rgba(8,6,4,0.82) 100%)'
+                                'linear-gradient(90deg, rgba(14,10,14,0.62) 0%, rgba(14,10,14,0.34) 38%, rgba(14,10,14,0) 60%), linear-gradient(180deg, rgba(10,8,12,0.3) 0%, rgba(10,8,5,0) 24%, rgba(10,8,5,0) 78%, rgba(8,8,4,0.62) 100%)'
                         }}
                     />
-
-                    {/* Viajero Hobbit 2D parado sobre la lomada vectorial de primer plano */}
-                    {hobbitWalkT < 0.99 && (
-                        <div
-                            className="pointer-events-none absolute right-[8%] sm:right-[12%] md:right-[14.5%] bottom-[7.5%] sm:bottom-[9.5%] z-10 origin-bottom will-change-transform"
-                            style={{
-                                opacity: 1 - hobbitWalkT,
-                                transform: `translate3d(${(hobbitWalkT * 115).toFixed(1)}px, ${(hobbitWalkT * 28 - Math.abs(Math.sin(hobbitWalkT * Math.PI * 5.5)) * 6).toFixed(1)}px, 0) scale(${(1 + hobbitWalkT * 0.28).toFixed(3)})`,
-                            }}
-                        >
-                            <HobbitTraveler2D walkProgress={hobbitWalkT} />
-                        </div>
-                    )}
 
                     {/* BEAT 1A (p: 0.00 -> 0.32): Portada Épica sobre La Comarca */}
                     <div
@@ -612,7 +656,7 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
                             visibility: heroFade < 0.02 ? 'hidden' : 'visible',
                         }}
                     >
-                        <div className="max-w-3xl my-auto">
+                        <div className="max-w-3xl lg:my-auto">
                             <div className="inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-[#120e09]/75 backdrop-blur-md border border-[#e5b869]/35 mb-5">
                                 <span className="w-1.5 h-1.5 rotate-45 bg-[#e5b869] shadow-[0_0_8px_#e5b869]" />
                                 <span className="font-mono-tech text-[10px] uppercase tracking-[0.26em] text-[#f3d9b1]">
@@ -624,7 +668,7 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
                                 Ignacio Bruzzesi
                             </h1>
 
-                            <p className="font-editorial text-base sm:text-lg md:text-xl font-light text-[#f3d9b1] max-w-xl mt-4 drop-shadow-[0_2px_14px_rgba(0,0,0,0.95)] leading-relaxed">
+                            <p className="font-editorial text-base sm:text-lg md:text-xl font-normal text-[#ffeccd] max-w-xl mt-4 drop-shadow-[0_2px_14px_rgba(0,0,0,0.95)] leading-relaxed">
                                 Ingeniería en Sistemas de Información <strong className="font-semibold text-white">(UTN Rosario)</strong> · Desarrollador Full Stack &amp; Arquitecturas Interactivas.
                             </p>
                         </div>
@@ -633,7 +677,7 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
                         <div className="w-full flex items-end justify-between gap-4">
                             <div>
                                 <p className="font-cinzel text-lg sm:text-xl font-bold text-[#f3d9b1] tracking-wider">
-                                    Bruzzesi<span className="text-[#e5b869]">®</span>
+                                    IB<span className="text-[#e5b869]">.</span>
                                 </p>
                                 <p className="font-mono-tech text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#d6c3a5]/85 mt-0.5">
                                     Crónicas de la Tierra Media · Deslizá para adentrarte en el valle
@@ -658,20 +702,20 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
                         style={{
                             opacity: shireDarkScrim,
                             background:
-                                'linear-gradient(90deg, rgba(10,8,5,0.88) 0%, rgba(10,8,5,0.92) 50%, rgba(8,6,4,0.96) 100%)',
+                                'linear-gradient(180deg, rgba(8,10,20,0.62) 0%, rgba(8,10,20,0.8) 24%, rgba(8,10,20,0.8) 70%, rgba(8,10,20,0.45) 100%)',
                         }}
                     />
 
                     {/* BEAT 1B (p: 0.36 -> 0.94): #sobre-mi + Arsenal Stack coreografiado en el mismo frame fijado */}
                     <div
-                        className="absolute inset-0 z-20 flex items-center px-6 sm:px-10 md:px-16 pt-16 overflow-y-auto md:overflow-visible"
+                        className={`absolute inset-0 z-20 flex px-6 sm:px-10 md:px-16 pt-[84px] pb-6 ${aboutOverflow ? 'items-start' : 'items-center'}`}
                         style={{
                             opacity: aboutOpacity,
                             pointerEvents: aboutOpacity > 0.25 ? 'auto' : 'none',
                             visibility: aboutOpacity < 0.02 ? 'hidden' : 'visible',
                         }}
                     >
-                        <div className="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center py-6">
+                        <div ref={aboutRef} style={{ transform: `translate3d(0, ${aboutShift.toFixed(1)}px, 0)` }} className="max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
 
                             {/* Columna Izquierda: Stack categorizado con aparición escalonada por scroll */}
                             <div
@@ -793,15 +837,15 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
             </section>
 
             {/* ═══════════════════════════════════════════════════════════════════════════════════════
-                ACTO II · EL BOSQUE DE LOTHLÓRIEN (480vh Pinned: Cortina Élfica -> Carrusel 3D Proyectos)
+                ACTO II · EL BOSQUE DE LOTHLÓRIEN (860vh Pinned: Cortina Élfica -> Galería horizontal de proyectos)
             ═══════════════════════════════════════════════════════════════════════════════════════ */}
-            <section ref={act2Ref} id="proyectos" className="relative w-full h-[460vh] bg-[#040907]">
+            <section ref={act2Ref} id="proyectos" className="relative w-full h-[860vh] bg-[#040907]">
                 <div className="sticky top-0 w-full h-screen overflow-hidden bg-[#040907]">
 
                     {/* Hendidura luminosa élfica horizontal antes de que la cortina se abra por completo */}
                     <div
                         className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center"
-                        style={{ opacity: 1 - smoothstep(0.12, 0.24, sc.p2) }}
+                        style={{ opacity: 1 - smoothstep(0.03, 0.08, sc.p2) }}
                     >
                         <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#6ee7b7] to-transparent shadow-[0_0_28px_#34d399]" />
                     </div>
@@ -814,150 +858,29 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
                         }}
                     >
                         {/* Mundo generado 2D en movimiento del Bosque de Lothlórien (Mallorns, Talans, Río Celebrant y Barca de Cisne) */}
-                        <ProceduralLothlorienWorld scrollProgress={carouselT} />
+                        <LorienScene scrollProgress={carouselT} />
 
                         {/* Velo esmeralda sutil para contraste de tarjetas */}
                         <div
                             className="pointer-events-none absolute inset-0"
                             style={{
                                 background:
-                                    'radial-gradient(circle at 50% 45%, rgba(4, 18, 13, 0.24) 0%, rgba(3, 9, 7, 0.72) 100%)',
+                                    'radial-gradient(ellipse at 40% 45%, rgba(4, 18, 13, 0.5) 0%, rgba(3, 12, 9, 0.28) 70%, rgba(3, 12, 9, 0.12) 100%)',
                             }}
                         />
 
-                        {/* Contenido del Carrusel Horizontal 3D impulsado por el scroll */}
-                        <div className="relative z-20 w-full h-full flex flex-col justify-center pt-14">
-                            {/* Cabecera del Acto II */}
-                            <div className="max-w-6xl mx-auto w-full px-6 sm:px-10 md:px-16 mb-5 sm:mb-7 flex flex-wrap items-end justify-between gap-4">
-                                <div>
-                                    <span className="font-mono-tech text-[10px] uppercase tracking-[0.26em] text-[#6ee7b7] block mb-1">
-                                        ACTO II · EL BOSQUE DE LOTHLÓRIEN
-                                    </span>
-                                    <h2 className="font-cinzel text-2xl sm:text-3xl md:text-4xl font-bold text-[#fff8eb] drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">
-                                        Obras &amp; Proyectos Forjados
-                                    </h2>
-                                </div>
+                        {/* Oscurece el bosque para que las pantallas sean la fuente de luz */}
+                        <div
+                            className="pointer-events-none absolute inset-0 bg-[#020705]"
+                            style={{ opacity: smoothstep(0.05, 0.12, sc.p2) * 0.66 }}
+                        />
 
-                                {/* Controles e indicador 01 / 04 sincronizados con el scroll */}
-                                <div className="flex items-center gap-2.5">
-                                    <span className="font-mono-tech text-xs tabular-nums text-[#f3d9b1]/85 mr-1">
-                                        0{activeCardRound + 1} / 0{projectCards.length}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => jumpToProjectCard(Math.max(0, activeCardRound - 1))}
-                                        aria-label="Proyecto anterior"
-                                        className="ui-pressable w-9 h-9 rounded-full border border-[#e5b869]/30 bg-black/50 hover:border-[#6ee7b7] flex items-center justify-center text-[#f3d9b1] cursor-pointer"
-                                    >
-                                        <ChevronLeft className="w-4 h-4" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => jumpToProjectCard(Math.min(projectCards.length - 1, activeCardRound + 1))}
-                                        aria-label="Siguiente proyecto"
-                                        className="ui-pressable w-9 h-9 rounded-full border border-[#e5b869]/30 bg-black/50 hover:border-[#6ee7b7] flex items-center justify-center text-[#f3d9b1] cursor-pointer"
-                                    >
-                                        <ChevronRight className="w-4 h-4" />
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Track Horizontal 3D (funciona como Scrollytelling tanto en Desktop como en Mobile) */}
-                            <div
-                                className="relative w-full flex items-center overflow-visible"
-                                style={{ perspective: '1300px' }}
-                            >
-                                <div
-                                    className="lotr-carousel-track flex items-stretch will-change-transform"
-                                    style={{
-                                        paddingLeft: 'calc(50vw - min(42vw, 245px))',
-                                        paddingRight: 'calc(50vw - min(42vw, 245px))',
-                                        transform: `translate3d(calc(${-activeCardFloat.toFixed(4)} * (min(84vw, 490px) + var(--track-gap))), 0, 0)`,
-                                    }}
-                                >
-                                    {projectCards.map((card, idx) => {
-                                        const rel = idx - activeCardFloat;
-                                        const clampedRel = Math.max(-1.6, Math.min(1.6, rel));
-                                        const rotY = clampedRel * -14;
-                                        const scale = 1 - Math.min(0.13, Math.abs(clampedRel) * 0.07);
-                                        const opacity = 1 - Math.min(0.58, Math.abs(clampedRel) * 0.34);
-
-                                        return (
-                                            <article
-                                                key={card.id}
-                                                style={{
-                                                    width: 'min(84vw, 490px)',
-                                                    transform: `rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
-                                                    opacity,
-                                                }}
-                                                className="shrink-0 flex flex-col bg-[#080d0b]/82 backdrop-blur-md border border-[#e5b869]/22 rounded-3xl p-4 sm:p-5 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
-                                            >
-                                                {card.preview}
-
-                                                <div className="pt-4 px-1 flex flex-col flex-1 justify-between">
-                                                    <div>
-                                                        <span
-                                                            className="font-mono-tech text-[10px] uppercase tracking-[0.2em] block mb-1"
-                                                            style={{ color: card.tint }}
-                                                        >
-                                                            {card.category}
-                                                        </span>
-                                                        <h3 className="font-cinzel text-lg sm:text-xl font-bold text-[#fff8eb]">
-                                                            {card.title}
-                                                        </h3>
-                                                        <p className="font-editorial text-xs sm:text-sm font-light text-[#c9d5ce] mt-1 line-clamp-2">
-                                                            {card.subtitle}
-                                                        </p>
-                                                    </div>
-
-                                                    <div className="mt-4 pt-3 border-t border-[#e5b869]/18 flex items-center justify-between gap-3">
-                                                        <div className="flex items-center gap-2.5">
-                                                            <span
-                                                                className="w-6 h-6 rounded-md flex items-center justify-center font-cinzel text-[10px] font-bold text-[#080b09]"
-                                                                style={{ backgroundColor: card.tint }}
-                                                            >
-                                                                {card.badgeChar}
-                                                            </span>
-                                                            <span className="font-mono-tech text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#a9bab0]">
-                                                                {card.meta}
-                                                            </span>
-                                                        </div>
-
-                                                        {card.onAction ? (
-                                                            <button
-                                                                type="button"
-                                                                onClick={card.onAction}
-                                                                onMouseEnter={onPrefetch3D}
-                                                                className="cta-dual inline-flex items-center gap-1.5 font-mono-tech text-xs text-[#f3d9b1] hover:text-[#6ee7b7] cursor-pointer"
-                                                            >
-                                                                <span>{card.linkLabel}</span>
-                                                                <span className="dual-icon-box dir-diag">
-                                                                    <ArrowUpRight className="w-3.5 h-3.5 icon-primary" />
-                                                                    <ArrowUpRight className="w-3.5 h-3.5 icon-clone" />
-                                                                </span>
-                                                            </button>
-                                                        ) : (
-                                                            <a
-                                                                href={card.href}
-                                                                target="_blank"
-                                                                rel="noreferrer"
-                                                                className="cta-dual inline-flex items-center gap-1.5 font-mono-tech text-xs text-[#f3d9b1] hover:text-[#6ee7b7]"
-                                                            >
-                                                                <span>{card.linkLabel}</span>
-                                                                <span className="dual-icon-box dir-diag">
-                                                                    <ArrowUpRight className="w-3.5 h-3.5 icon-primary" />
-                                                                    <ArrowUpRight className="w-3.5 h-3.5 icon-clone" />
-                                                                </span>
-                                                            </a>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </article>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </div>
+                        <ProjectGallery
+                            cards={projectCards}
+                            progress={sc.p2}
+                            onJump={jumpToProjectCard}
+                            onPrefetch3D={onPrefetch3D}
+                        />
                     </div>
 
                     {/* Telón de piedra oscura hacia las Minas de Moria */}
@@ -975,26 +898,26 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
                 <div className="sticky top-0 w-full h-screen overflow-hidden bg-[#070606]">
 
                     {/* Mundo generado 2D en movimiento de Khazad-dûm (Columnas enanas, Puente sobre el abismo, Magma y Engranajes) */}
-                    <ProceduralMoriaWorld scrollProgress={sc.p3} />
+                    <MoriaScene scrollProgress={sc.p3} />
 
                     <div
                         className="pointer-events-none absolute inset-0"
                         style={{
                             background:
-                                'radial-gradient(circle at 55% 55%, rgba(16, 10, 7, 0.28) 0%, rgba(7, 6, 6, 0.78) 100%)',
+                                'radial-gradient(ellipse at 50% 45%, rgba(10, 7, 7, 0.72) 0%, rgba(10, 7, 7, 0.4) 52%, rgba(10, 7, 7, 0) 82%)',
                         }}
                     />
 
                     {/* BEAT 3B: Grilla Bento Asimétrica 0px revelada baldosa por baldosa al abrirse las Puertas */}
                     <div
-                        className="absolute inset-0 z-20 flex flex-col justify-center px-4 sm:px-8 md:px-14 pt-14 overflow-y-auto lg:overflow-visible"
+                        className={`absolute inset-0 z-20 flex flex-col px-4 sm:px-8 md:px-14 pt-[84px] pb-6 ${bentoOverflow ? 'justify-start' : 'justify-center'}`}
                         style={{
                             opacity: bentoMasterOpacity,
                             pointerEvents: bentoMasterOpacity > 0.35 ? 'auto' : 'none',
                             visibility: bentoMasterOpacity < 0.02 ? 'hidden' : 'visible',
                         }}
                     >
-                        <div className="max-w-5xl mx-auto w-full py-4">
+                        <div ref={bentoRef} style={{ transform: `translate3d(0, ${bentoShift.toFixed(1)}px, 0)` }} className="max-w-5xl mx-auto w-full">
                             <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
                                 <div>
                                     <span className="font-mono-tech text-[10px] uppercase tracking-[0.26em] text-[#fb923c] block mb-1">
@@ -1256,7 +1179,7 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
                         >
                             {/* Hoja Izquierda de la Puerta de Moria */}
                             <div
-                                className="w-1/2 h-full bg-[#090809] border-r border-[#7dd3fc]/40 flex flex-col items-end justify-center pr-0 will-change-transform shadow-[12px_0_40px_rgba(0,0,0,0.95)]"
+                                className="durin-stone w-1/2 h-full border-r border-[#7dd3fc]/40 flex flex-col items-end justify-center pr-0 will-change-transform shadow-[12px_0_40px_rgba(0,0,0,0.95)]"
                                 style={{
                                     transform: `translate3d(${(-durinOpenT * 102).toFixed(2)}%, 0, 0)`,
                                 }}
@@ -1269,7 +1192,7 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
 
                             {/* Hoja Derecha de la Puerta de Moria */}
                             <div
-                                className="w-1/2 h-full bg-[#090809] border-l border-[#7dd3fc]/40 flex flex-col items-start justify-center pl-0 will-change-transform shadow-[-12px_0_40px_rgba(0,0,0,0.95)]"
+                                className="durin-stone w-1/2 h-full border-l border-[#7dd3fc]/40 flex flex-col items-start justify-center pl-0 will-change-transform shadow-[-12px_0_40px_rgba(0,0,0,0.95)]"
                                 style={{
                                     transform: `translate3d(${(durinOpenT * 102).toFixed(2)}%, 0, 0)`,
                                 }}
@@ -1297,11 +1220,11 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
                 <div className="sticky top-0 w-full h-screen overflow-hidden bg-[#080604]">
 
                     {/* Mundo generado 2D en movimiento: Salón Real de Erebor -> Horizonte de la Montaña Solitaria y Astrolabio del Anillo */}
-                    <ProceduralEreborWorld scrollProgress={sc.p4} finaleProgress={finaleEnter} />
+                    <EreborScene scrollProgress={sc.p4} finaleProgress={finaleEnter} />
 
                     {/* BEAT 4A (p: 0.00 -> 0.52): #contacto dentro del Salón del Trono de Erebor */}
                     <div
-                        className="absolute inset-0 z-20 flex items-center px-6 sm:px-10 md:px-16 pt-14"
+                        className={`absolute inset-0 z-20 flex px-6 sm:px-10 md:px-16 pt-[84px] pb-6 ${contactOverflow ? 'items-start' : 'items-center'}`}
                         style={{
                             opacity: contactOpacity,
                             transform: `translate3d(0, ${contactY.toFixed(1)}px, 0)`,
@@ -1309,7 +1232,7 @@ export function LitePortfolio({ onEnter3D, onPrefetch3D }) {
                             visibility: contactOpacity < 0.02 ? 'hidden' : 'visible',
                         }}
                     >
-                        <div className="max-w-5xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+                        <div ref={contactRef} style={{ transform: `translate3d(0, ${contactShift.toFixed(1)}px, 0)` }} className="max-w-5xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
 
                             {/* Izquierda: Titular apilado + Píldora copiar correo */}
                             <div className="lg:col-span-5 space-y-5">

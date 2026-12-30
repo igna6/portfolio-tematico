@@ -1,45 +1,30 @@
 import React from 'react';
-import { useProgress } from '@react-three/drei';
 
-export function CustomLoader({ sceneReady = false, onCancel }) {
-    const { active, progress } = useProgress();
-    const isVisible = active || !sceneReady;
+const STEPS = ['Plantando los jardines de la Comarca', 'Encendiendo los faroles del bosque', 'Avivando la forja de Moria', 'Contando el oro de Erebor'];
 
+/** Carga con avance real: cada tramo es una escena ya modelada y lista en la placa de video */
+export function CustomLoader({ progress = 0, ready = false, onCancel }) {
+    const step = Math.min(STEPS.length - 1, Math.floor(progress * STEPS.length));
     return (
         <div
-            className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#070a12] px-4 transition-[opacity,transform] duration-500 ease-[var(--ease-out)] ${isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.98] pointer-events-none'
-                }`}
+            role="status"
+            aria-hidden={ready}
+            inert={ready}
+            className={`fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#0b0907] px-6 transition-opacity duration-700 ${ready ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
         >
-            {/* 👑 Título con tu tipografía temática */}
-            <h1 className="font-cinzel text-amber-500 text-2xl md:text-4xl tracking-[0.2em] mb-8 animate-pulse text-center">
-                FORJANDO LA TRAVESÍA
-            </h1>
-
-            {/* ▬ Contenedor de la barra de carga */}
-            <div className="w-64 md:w-96 h-[2px] bg-slate-800 rounded-full overflow-hidden relative">
-                {/* La barra de progreso en sí, que crece con el % */}
-                <div
-                    className="absolute top-0 left-0 h-full bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.8)] transition-[width] duration-200 ease-[var(--ease-out)]"
-                    style={{ width: `${progress}%` }}
+            <svg viewBox="0 0 120 120" className="w-28 h-28 mb-8" fill="none" aria-hidden="true">
+                <circle cx="60" cy="60" r="50" stroke="#e5b869" strokeOpacity="0.2" strokeWidth="5" />
+                <circle
+                    cx="60" cy="60" r="50" stroke="#e5b869" strokeWidth="5" strokeLinecap="round" pathLength="1"
+                    strokeDasharray="1" strokeDashoffset={1 - progress} transform="rotate(-90 60 60)"
+                    style={{ transition: 'stroke-dashoffset 400ms var(--ease-out)' }}
                 />
-            </div>
-
-            {/* % Porcentaje y texto descriptivo */}
-            <div className="mt-5 flex flex-col items-center gap-1.5">
-                <span className="font-mono tabular-nums text-amber-500/90 text-sm tracking-widest font-bold">
-                    {progress.toFixed(0)}%
-                </span>
-                <span className="font-mono text-slate-500 text-[10px] uppercase tracking-widest">
-                    {active ? 'Cargando recursos 3D' : !sceneReady ? 'Compilando shaders GPU...' : 'Listo'}
-                </span>
-            </div>
-
-            {onCancel && isVisible && (
-                <button
-                    type="button"
-                    onClick={onCancel}
-                    className="ui-pressable mt-8 px-4 py-2 rounded-xl border border-slate-700/70 hover:border-amber-400/50 text-slate-400 hover:text-amber-200 font-sans text-xs cursor-pointer"
-                >
+                <circle cx="60" cy="60" r="5" fill="#e5b869" />
+            </svg>
+            <h1 className="font-cinzel text-[#f3d9b1] text-2xl md:text-3xl tracking-wide text-center">Forjando la travesía</h1>
+            <p className="mt-3 font-editorial text-sm text-[#cbb893] text-center">{STEPS[step]}</p>
+            {onCancel && (
+                <button type="button" onClick={onCancel} className="ui-pressable mt-10 min-h-11 px-5 rounded-lg border border-[#e5b869]/30 hover:border-[#e5b869] text-[#cbb893] hover:text-[#fff8eb] font-editorial text-sm cursor-pointer">
                     Volver a la versión liviana
                 </button>
             )}

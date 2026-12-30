@@ -8,19 +8,15 @@ import React from 'react';
  * - Todas las animaciones CSS están anidadas dentro de grupos <g> estáticos para evitar desplazamientos espurios
  */
 export const HobbitTraveler2D = React.memo(function HobbitTraveler2D({ walkProgress = 0 }) {
-    const stride = Math.sin(walkProgress * Math.PI * 5.5);
+    const stride = Math.sin(walkProgress * Math.PI * 6);
     const frontLegDeg = stride * 14;
     const backLegDeg = -stride * 14;
     const staffArmDeg = -stride * 8.5;
     const cloakFlareDeg = walkProgress * 9;
 
     return (
-        <svg
-            viewBox="52 82 226 352"
-            className="h-[34vh] sm:h-[41vh] md:h-[46vh] w-auto overflow-visible select-none"
-            fill="none"
-            aria-hidden="true"
-        >
+        // Origen (0, 0) = punto medio entre los pies: quien lo usa solo indica dónde está el suelo.
+        <g transform="translate(-155 -411)">
             <defs>
                 {/* Sombra de contacto suave sobre el pasto de la colina */}
                 <radialGradient id="hobbit-ground-ao" cx="50%" cy="50%" r="50%">
@@ -374,6 +370,6 @@ export const HobbitTraveler2D = React.memo(function HobbitTraveler2D({ walkProgr
                     <path d="M0 0 Q-3 -9 -7 -14 M0 0 Q3 -11 7 -16" stroke="#575927" strokeWidth="1.7" strokeLinecap="round" />
                 </g>
             </g>
-        </svg>
+        </g>
     );
 });

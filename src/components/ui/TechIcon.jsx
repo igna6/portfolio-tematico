@@ -187,6 +187,27 @@ export function TechIcon({ name, className = "w-5 h-5" }) {
                     <path d="M13.5 16l10-7.5v15l-10-7.5z" fill="#0065a9" opacity="0.7" />
                 </svg>
             );
+        case 'claudecode':
+            return (
+                <svg viewBox="0 0 24 24" className={className} fill="#d97757">
+                    <path d="M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z" />
+                </svg>
+            );
+        case 'antigravity':
+            return (
+                <svg viewBox="0 0 24 24" className={className}>
+                    <defs>
+                        <linearGradient id="antigravity-arc" x1="2" y1="20" x2="22" y2="20" gradientUnits="userSpaceOnUse">
+                            <stop offset="0" stopColor="#3186ff" />
+                            <stop offset="0.25" stopColor="#00b95c" />
+                            <stop offset="0.48" stopColor="#fbbc04" />
+                            <stop offset="0.7" stopColor="#fc413d" />
+                            <stop offset="1" stopColor="#749bff" />
+                        </linearGradient>
+                    </defs>
+                    <path fill="url(#antigravity-arc)" d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z" />
+                </svg>
+            );
         case 'linkedin':
             return (
                 <svg viewBox="0 0 24 24" className={className} fill="currentColor">

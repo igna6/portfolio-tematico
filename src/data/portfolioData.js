@@ -27,22 +27,59 @@ export const SKILLS_DATA = [
     { title: "OpenCV / NumPy", group: "core", category: "VISIÓN 3D", iconName: "opencv", level: 78, accent: "from-teal-500/20 to-cyan-500/20", bar: "from-teal-400 to-cyan-400", color: "text-teal-300", border: "hover:border-teal-400/60" },
     { title: "Git & GitHub", group: "core", category: "CI/CD & CONTROL", iconName: "git", level: 91, accent: "from-rose-500/20 to-orange-500/20", bar: "from-rose-400 to-orange-400", color: "text-rose-300", border: "hover:border-rose-400/60" },
     { title: "VS Code", group: "core", category: "ENTORNO IDE", iconName: "vscode", level: 94, accent: "from-blue-500/20 to-cyan-500/20", bar: "from-blue-400 to-cyan-400", color: "text-sky-300", border: "hover:border-sky-400/60" },
+    // Sin `level`: se muestra "En uso". Para mostrar un porcentaje, agregar level: 0 a 100
+    { title: "Claude Code", group: "ia", category: "AGENTE DE CÓDIGO", iconName: "claudecode", accent: "from-orange-500/20 to-amber-500/20", bar: "from-orange-400 to-amber-400", color: "text-orange-300", border: "hover:border-orange-400/60" },
+    { title: "Antigravity", group: "ia", category: "IDE CON AGENTES", iconName: "antigravity", accent: "from-blue-500/20 to-emerald-500/20", bar: "from-blue-400 to-emerald-400", color: "text-sky-300", border: "hover:border-sky-400/60" },
 ];
 
 export const SKILL_FILTERS = [
-    { id: 'all', label: 'Todas (15)' },
+    { id: 'all', label: `Todas (${SKILLS_DATA.length})` },
     { id: 'frontend', label: 'Frontend' },
     { id: 'backend', label: 'Backend & Data' },
     { id: 'core', label: '3D & Core' },
+    { id: 'ia', label: 'IA' },
 ];
 
 export const PROJECTS_DATA = [
     {
+        badge: "Tienda Online",
+        status: "En línea",
+        statusDot: "bg-emerald-400",
+        year: "2026",
+        title: "ElectroMundo Hogar",
+        image: "projects/electromundo.webp",
+        desc: "Tienda de electrodomésticos, climatización y tecnología con buscador, carrito y pedidos coordinados por WhatsApp.",
+        bannerGradient: "from-cyan-500/35 via-amber-500/15 to-transparent",
+        techs: [
+            { label: "React", icon: "react", style: "bg-cyan-950/70 text-cyan-300 border-cyan-700/50" },
+            { label: "API REST", icon: "websockets", style: "bg-amber-950/70 text-amber-300 border-amber-700/50" },
+        ],
+        linkLabel: "Visitar Tienda",
+        href: "https://electromundohogar.com.ar/"
+    },
+    {
+        badge: "App de Entrenamiento",
+        status: "En línea",
+        statusDot: "bg-emerald-400",
+        year: "2026",
+        title: "Maratón 42K Tracker",
+        image: "projects/maraton-42k.webp",
+        desc: "Plan de 26 semanas hacia los 42K con planificador, zonas de ritmo, logros, coach con IA e importación de archivos .FIT.",
+        bannerGradient: "from-blue-500/35 via-slate-500/15 to-transparent",
+        techs: [
+            { label: "React", icon: "react", style: "bg-cyan-950/70 text-cyan-300 border-cyan-700/50" },
+            { label: "Firebase", icon: "ai", style: "bg-orange-950/70 text-orange-300 border-orange-700/50" },
+        ],
+        linkLabel: "Abrir App",
+        href: "https://maraton-42k-tracker.vercel.app/"
+    },
+    {
         badge: "Plataforma Web en Vivo",
-        status: "Producción",
+        status: "En línea",
         statusDot: "bg-emerald-400",
         year: "2026",
         title: "KICK Chat Giveaway",
+        image: "projects/kick-giveaway.webp",
         desc: "Aplicación interactiva para gestionar sorteos en tiempo real sincronizando el chat en vivo de Kick mediante WebSockets para alta concurrencia.",
         bannerGradient: "from-emerald-500/35 via-teal-500/15 to-transparent",
         techs: [
@@ -50,15 +87,16 @@ export const PROJECTS_DATA = [
             { label: "Node.js", icon: "nodejs", style: "bg-emerald-950/70 text-emerald-300 border-emerald-700/50" },
             { label: "WebSockets", icon: "websockets", style: "bg-amber-950/70 text-amber-300 border-amber-700/50" },
         ],
-        linkLabel: "Ver Código",
-        href: "https://github.com/igna6"
+        linkLabel: "Abrir App",
+        href: "https://app-sorteos-three.vercel.app/"
     },
     {
         badge: "Simulador Financiero",
-        status: "Demo Disponible",
+        status: "Código Disponible",
         statusDot: "bg-cyan-400",
         year: "2026",
         title: "InnovaTrade Simulator",
+        image: "projects/innovatrade.webp",
         desc: "Plataforma bursátil con pipeline de datos en Python Pandas, consumo de Yahoo Finance API y Data Wrangling para análisis de mercado.",
         bannerGradient: "from-amber-500/30 via-emerald-500/15 to-transparent",
         techs: [
@@ -66,7 +104,7 @@ export const PROJECTS_DATA = [
             { label: "Pandas", icon: "pandas", style: "bg-amber-950/70 text-amber-300 border-amber-700/50" },
             { label: "SQL", icon: "postgresql", style: "bg-indigo-950/70 text-indigo-300 border-indigo-700/50" },
         ],
-        linkLabel: "Explorar Demo",
-        href: "https://github.com/igna6"
+        linkLabel: "Ver Código",
+        href: "https://github.com/igna6/tpi-soporte-2026-grupo15"
     }
 ];

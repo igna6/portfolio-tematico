@@ -1,5 +1,16 @@
 import React from 'react';
-import { RotateCw, Compass, ArrowUpRight } from 'lucide-react';
+import {
+    RotateCw,
+    Compass,
+    ArrowUpRight,
+    AirVent,
+    Bike,
+    Flag,
+    MessageCircle,
+    Refrigerator,
+    Search,
+    ShoppingCart
+} from 'lucide-react';
 
 /**
  * 1. Vista previa viva: KICK Chat Giveaway (WebSockets real-time stream Engine)
@@ -150,6 +161,130 @@ export function InnovaTradePreview() {
                 <span className="w-7 h-7 rounded-full border border-[#f3d9b1]/20 bg-black/60 flex items-center justify-center text-[#f3d9b1]/80">
                     <RotateCw className="w-3 h-3" />
                 </span>
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Vista previa: ElectroMundo (tienda online real, con sus colores y categorías)
+ */
+export function ElectroMundoPreview() {
+    const products = [
+        { name: 'Climatización', Icon: AirVent },
+        { name: 'Electrodomésticos', short: 'Electro', Icon: Refrigerator },
+        { name: 'Bicicletas', Icon: Bike },
+    ];
+
+    return (
+        <div className="relative w-full aspect-[16/10] rounded-2xl lotr-glass overflow-hidden p-4 md:p-5 flex flex-col justify-between gap-2 select-none">
+            <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                    background:
+                        'radial-gradient(circle at 18% 12%, rgba(0, 184, 204, 0.24) 0%, transparent 60%), radial-gradient(circle at 88% 88%, rgba(249, 160, 27, 0.16) 0%, transparent 55%)'
+                }}
+            />
+
+            <div className="relative z-10 flex items-center gap-2.5 border-b border-[#f3d9b1]/10 pb-2.5">
+                <span className="font-editorial text-xs font-bold text-white shrink-0">
+                    Electro<span className="text-[#ffb02e]">Mundo</span>
+                </span>
+                <span className="flex-1 min-w-0 flex items-center justify-between rounded-md bg-white/90 pl-2 overflow-hidden">
+                    <span className="font-editorial text-[10px] text-slate-600 truncate">Buscar productos</span>
+                    <span className="bg-[#f9a01b] p-1.5 text-white shrink-0"><Search className="w-3 h-3" /></span>
+                </span>
+                <ShoppingCart className="w-4 h-4 text-white shrink-0" />
+            </div>
+
+            <div className="relative z-10 grid grid-cols-3 gap-2 my-auto">
+                {products.map(({ name, short, Icon }) => (
+                    <div key={name} className="min-w-0 rounded-xl bg-black/50 border border-[#00b8cc]/30 p-2 flex flex-col items-center gap-1.5 text-center">
+                        <span className="w-full flex justify-center rounded-lg bg-[#00b8cc]/15 py-2 sm:py-3">
+                            <Icon className="w-6 h-6 sm:w-7 sm:h-7 text-[#7fe9f5]" strokeWidth={1.5} />
+                        </span>
+                        <span className="w-full font-editorial text-[9px] sm:text-[11px] text-[#f5efe6] truncate"><span className="sm:hidden">{short || name}</span><span className="hidden sm:inline">{name}</span></span>
+                        <span className="w-full rounded bg-[#f9a01b] py-0.5 font-editorial text-[9px] sm:text-[10px] font-semibold text-[#1c1204]">
+                            Agregar
+                        </span>
+                    </div>
+                ))}
+            </div>
+
+            <div className="relative z-10 hidden sm:flex items-center justify-between gap-2">
+                <span className="font-mono-tech text-[10px] text-[#a19078] tracking-wider truncate">
+                    VILLA RAMALLO · BUENOS AIRES
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#25d366] px-2 py-1 font-editorial text-[10px] font-semibold text-[#04210f] shrink-0">
+                    <MessageCircle className="w-3 h-3" /> WhatsApp
+                </span>
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Vista previa: Maratón 42K Tracker (plan real de 26 semanas en 4 fases, con cuenta regresiva viva)
+ */
+const RACE_DAY = Date.UTC(2027, 5, 27);
+const PLAN_PHASES = [
+    { name: 'F1', weeks: 'S1–6', from: 27, to: 40, color: '#7d9bc1' },
+    { name: 'F2', weeks: 'S7–14', from: 42, to: 55, color: '#6ee7b7' },
+    { name: 'F3', weeks: 'S15–23', from: 55, to: 65, color: '#ff9a3c' },
+    { name: 'F4', weeks: 'S24–26', from: 45, to: 25, color: '#f3d9b1' },
+];
+
+function daysToRace() {
+    const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' })
+        .format(new Date())
+        .split('-')
+        .map(Number);
+    return Math.max(0, Math.round((RACE_DAY - Date.UTC(y, m - 1, d)) / 86400000));
+}
+
+export function MarathonTrackerPreview() {
+    const days = daysToRace();
+    return (
+        <div className="relative w-full aspect-[16/10] rounded-2xl lotr-glass overflow-hidden p-4 md:p-5 flex flex-col justify-between gap-2 select-none">
+            <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                    background:
+                        'radial-gradient(circle at 80% 15%, rgba(125, 155, 193, 0.24) 0%, transparent 60%), radial-gradient(circle at 15% 90%, rgba(255, 154, 60, 0.10) 0%, transparent 55%)'
+                }}
+            />
+
+            <div className="relative z-10 flex items-center justify-between gap-2 border-b border-[#f3d9b1]/10 pb-2.5">
+                <span className="font-editorial text-xs font-bold text-white">
+                    MARATÓN <span className="text-[#9db8d9]">42K</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-mono-tech text-[10px] text-[#c9dbf0] bg-[#7d9bc1]/15 border border-[#7d9bc1]/40 px-2 py-0.5 rounded">
+                    <Flag className="w-3 h-3" /> 27 JUN 2027
+                </span>
+            </div>
+
+            <div className="relative z-10 flex items-stretch gap-3 my-auto">
+                <div className="shrink-0 flex flex-col justify-center rounded-xl bg-black/50 border border-[#7d9bc1]/30 px-3 sm:px-4 text-center">
+                    <span className="font-editorial text-3xl sm:text-4xl font-bold leading-none text-white tabular-nums">{days}</span>
+                    <span className="font-editorial text-[11px] text-[#c9dbf0] mt-1">días</span>
+                </div>
+                <div className="flex-1 min-w-0 grid grid-cols-4 gap-1.5 rounded-xl bg-black/50 border border-[#f3d9b1]/10 p-2.5">
+                    {PLAN_PHASES.map((f) => (
+                        <div key={f.name} className="min-w-0 flex flex-col gap-1">
+                            <svg viewBox="0 0 40 68" preserveAspectRatio="none" className="w-full h-12 sm:h-[72px]" aria-hidden="true">
+                                <path d={`M0 68 V${68 - f.from} L40 ${68 - f.to} V68 Z`} fill={f.color} fillOpacity="0.45" />
+                                <path d={`M0 ${68 - f.from} L40 ${68 - f.to}`} stroke={f.color} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+                            </svg>
+                            <span className="font-editorial text-[10px] font-semibold text-[#f5efe6]">{f.name}</span>
+                            <span className="hidden sm:block font-mono-tech text-[9px] text-[#a19078] whitespace-nowrap">{f.weeks}</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            <div className="relative z-10 hidden sm:flex items-center justify-between gap-2">
+                <span className="font-mono-tech text-[10px] text-[#a19078] tracking-wider truncate">26 SEMANAS · KM POR FASE</span>
+                <span className="font-mono-tech text-[10px] text-[#c9dbf0] shrink-0">.FIT · COROS</span>
             </div>
         </div>
     );
