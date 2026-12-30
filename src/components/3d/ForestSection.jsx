@@ -1,19 +1,93 @@
-import React, { useRef, Suspense, useMemo } from 'react';
+import React, { useRef, Suspense, useMemo, useEffect } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { Sparkles, useScroll, Cloud } from '@react-three/drei';
+import { Sparkles } from '@react-three/drei';
+import { scrollStore } from './scrollStore';
 import { createForestFloorTextures } from './ProceduralTextures';
 import {
-    PineTree,
-    Rock1,
-    Rock2,
+    InstancedGLB,
     StoneArch,
     FallenLog,
-    GlowingMushrooms,
-    GrassPatch,
-    GrassTuft,
-    HobbitCharacter
+    LanternPost
 } from './Models';
+import {
+    InstancedRocks,
+    InstancedForestFerns,
+    ProceduralMossyStump
+} from './ProceduralAssets';
+
+const FOREST_FERNS = [
+    { position: [-3.1, 0, -3.6], scale: 1.1 },
+    { position: [3.2, 0, -3.2], scale: 1.05 },
+    { position: [-4.2, 0, 2.1], scale: 1.2 },
+    { position: [4.0, 0, 2.5], scale: 1.15 },
+    { position: [-1.8, 0, -5.8], scale: 0.95 },
+    { position: [2.0, 0, -6.1], scale: 1.0 },
+    { position: [-5.1, 0, -0.4], scale: 1.25 },
+    { position: [4.9, 0, -0.8], scale: 1.15 },
+    { position: [-1.1, 0, 3.5], scale: 0.9 },
+    { position: [1.6, 0, 3.8], scale: 0.95 },
+];
+
+const FOREST_ROCKS = [
+    { position: [-3.5, 0, 2.5], scale: 1.1, rotation: [0, 0.5, 0] },
+    { position: [3.5, 0, 2.0], scale: 1.2, rotation: [0, -0.7, 0] },
+    { position: [1.2, 0, -4.8], scale: 0.85, rotation: [0, 1.4, 0] },
+    { position: [-1.5, 0, -5.0], scale: 0.9, rotation: [0, -0.4, 0] },
+];
+
+const FOREST_MUSHROOMS = [
+    { position: [-2.2, 0, -2.5], scale: 1.15, rotation: [0, 0.5, 0] },
+    { position: [2.4, 0, -2.2], scale: 1.25, rotation: [0, -0.8, 0] },
+    { position: [-1.5, 0, 0.5], scale: 1.0, rotation: [0, 1.2, 0] },
+    { position: [1.8, 0, 1.0], scale: 1.1, rotation: [0, -0.3, 0] },
+    { position: [-3.2, 0, -0.8], scale: 0.95, rotation: [0, 0.9, 0] },
+    { position: [3.0, 0, -0.5], scale: 1.05, rotation: [0, -1.1, 0] },
+    { position: [-1.9, 0, 3.2], scale: 0.9, rotation: [0, 0.3, 0] },
+    { position: [2.1, 0, 3.0], scale: 1.0, rotation: [0, -0.6, 0] },
+];
+
+const FOREST_STONE_PATH = [
+    { position: [0.0, 0.015, 6.2], scale: 0.85, rotation: [0, 0.1, 0] },
+    { position: [0.05, 0.015, 4.1], scale: 0.9, rotation: [0, -0.2, 0] },
+    { position: [-0.08, 0.015, 2.1], scale: 0.92, rotation: [0, 0.18, 0] },
+    { position: [0.04, 0.015, 0.2], scale: 0.95, rotation: [0, -0.15, 0] },
+    { position: [0.0, 0.015, -1.6], scale: 0.96, rotation: [0, 0.12, 0] },
+];
+
+const FOREST_ROCK2_GLB = [
+    { position: [-4.4, 0, -1.6], scale: 1.1, rotation: [0, 0.6, 0] },
+    { position: [4.5, 0, -1.4], scale: 1.15, rotation: [0, -0.8, 0] },
+    { position: [-2.4, 0, -6.4], scale: 1.35, rotation: [0, 1.5, 0] },
+    { position: [2.6, 0, -6.6], scale: 1.25, rotation: [0, -1.1, 0] },
+];
+
+const FOREST_GRASS_PATCHES = [
+    { position: [-1.2, 0, 4.5], scale: 1.15, rotation: [0, 0.5, 0] },
+    { position: [1.3, 0, 4.4], scale: 1.2, rotation: [0, -0.7, 0] },
+    { position: [-2.5, 0, 2.4], scale: 1.1, rotation: [0, 1.2, 0] },
+    { position: [2.4, 0, 2.2], scale: 1.15, rotation: [0, -0.9, 0] },
+    { position: [-1.3, 0, -2.2], scale: 1.05, rotation: [0, 0.4, 0] },
+    { position: [1.4, 0, -2.3], scale: 1.1, rotation: [0, -0.5, 0] },
+];
+
+const FOREST_PINES = [
+    { position: [-6.0, 0, -5.0], scale: 1.4 },
+    { position: [-7.5, 0, -2.0], scale: 1.6 },
+    { position: [-8.2, 0, 1.5], scale: 1.5 },
+    { position: [-6.2, 0, 4.5], scale: 1.3 },
+    { position: [6.0, 0, -5.0], scale: 1.35 },
+    { position: [7.8, 0, -2.5], scale: 1.55 },
+    { position: [8.2, 0, 2.0], scale: 1.6 },
+    { position: [6.5, 0, 4.8], scale: 1.3 },
+    { position: [-4.8, 0, -8.5], scale: 1.55, rotation: [0, 0.4, 0] },
+    { position: [4.8, 0, -8.5], scale: 1.6, rotation: [0, -0.5, 0] },
+    { position: [-2.2, 0, -10.5], scale: 1.75, rotation: [0, 1.1, 0] },
+    { position: [2.4, 0, -10.8], scale: 1.7, rotation: [0, -0.9, 0] },
+    { position: [0.0, 0, -13.5], scale: 1.85, rotation: [0, 0.2, 0] },
+    { position: [-6.2, 0, -12.0], scale: 1.8, rotation: [0, 2.0, 0] },
+    { position: [6.2, 0, -12.0], scale: 1.8, rotation: [0, -1.6, 0] },
+];
 
 const PORTAL_VERTEX_SHADER = /* glsl */ `
     varying vec2 vUv;
@@ -77,6 +151,8 @@ function ForestPortalVeil() {
     const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
 
     useFrame((_, delta) => {
+        const p = scrollStore.progress;
+        if (p < 0.34 || p > 0.61) return;
         if (matRef.current) {
             matRef.current.uniforms.uTime.value += delta;
         }
@@ -101,14 +177,19 @@ function ForestPortalVeil() {
 }
 
 export function ForestSection() {
-    const scroll = useScroll();
     const groupRef = useRef();
     const forestTextures = useMemo(() => createForestFloorTextures(14, 14), []);
 
+    useEffect(() => {
+        return () => {
+            forestTextures.map?.dispose();
+            forestTextures.bumpMap?.dispose();
+        };
+    }, [forestTextures]);
+
     useFrame(() => {
-        if (!scroll) return;
-        // El bosque es exclusivamente visible entre los cortes negros de Cap I y Cap II
-        const isNearForest = scroll.offset >= 0.350 && scroll.offset < 0.600;
+        const p = scrollStore.progress;
+        const isNearForest = p >= 0.350 && p < 0.600;
         if (groupRef.current) {
             groupRef.current.visible = isNearForest;
         }
@@ -116,34 +197,18 @@ export function ForestSection() {
 
     return (
         <group ref={groupRef} position={[18, 0, -25]} name="forest-biome">
-            {/* Iluminación mágica verde esmeralda */}
+            {/* Iluminación mágica verde esmeralda optimizada */}
             <pointLight
-                position={[0, 4.5, 0]}
-                intensity={9.0}
+                position={[0, 5.0, 0]}
+                intensity={11.0}
                 distance={28}
                 color="#10b981"
                 decay={2}
-                castShadow
-            />
-            <pointLight
-                position={[-3, 2.0, 3]}
-                intensity={4.5}
-                distance={16}
-                color="#34d399"
-                decay={2}
-            />
-            <spotLight
-                position={[0, 12, 1]}
-                angle={0.55}
-                penumbra={0.8}
-                intensity={10}
-                distance={26}
-                color="#6ee7b7"
             />
 
             {/* Suelo amplio texturado con musgo y hojas caídas */}
-            <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-                <circleGeometry args={[48, 64]} />
+            <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <circleGeometry args={[48, 36]} />
                 <meshStandardMaterial
                     map={forestTextures.map}
                     bumpMap={forestTextures.bumpMap}
@@ -166,95 +231,40 @@ export function ForestSection() {
                 <meshStandardMaterial map={forestTextures.map} roughness={0.96} />
             </mesh>
 
-            {/* Portal ancestral de piedra ruina */}
+            {/* Portal ancestral de piedra ruina + faroles élficos custodiando el umbral */}
             <Suspense fallback={null}>
-                <StoneArch position={[0, 0, -3.5]} scale={1.3} rotation={[0, 0.1, 0]} />
+                <StoneArch position={[0, 0, -3.5]} scale={1.35} rotation={[0, 0.06, 0]} />
+                <LanternPost position={[-2.25, 0, -1.9]} scale={0.78} rotation={[0, 0.45, 0]} />
+                <LanternPost position={[2.3, 0, -1.8]} scale={0.78} rotation={[0, -0.45, 0]} />
             </Suspense>
 
-            {/* Velo místico dentro del portal antiguo (sin rombo ni cono de luz) */}
+            {/* Velo místico dentro del portal antiguo (sin haces de luz superiores) */}
             <ForestPortalVeil />
-            <pointLight position={[0, 2.4, -3.2]} color="#34d399" intensity={4.0} distance={10} decay={2} />
+            <pointLight position={[0, 2.4, -3.2]} color="#34d399" intensity={5.2} distance={13} decay={2} />
 
-            {/* Bruma esmeralda baja entre los árboles */}
-            <Cloud
-                position={[0, 1.1, -6]}
-                opacity={0.16}
-                speed={0.15}
-                width={18}
-                depth={8}
-                segments={12}
-                color="#065f46"
-            />
-
-            {/* Tronco caído + Hobbit sentado */}
+            {/* Troncos caídos musgosos (sin personaje parado encima) */}
             <Suspense fallback={null}>
                 <FallenLog position={[-2.8, 0, 1.2]} scale={1.3} rotation={[0, 0.7, 0]} />
-
-                {/* 🧙 HOBBIT SOBRE EL TRONCO */}
-                <HobbitCharacter
-                    position={[-2.8, 0.45, 1.2]}
-                    scale={0.75}
-                    rotation={[0, 1.2, 0]}
-                />
+                <FallenLog position={[3.35, 0, -1.1]} scale={1.08} rotation={[0, -0.85, 0]} />
             </Suspense>
 
-            {/* 🍄 HONGOS BIOLUMINISCENTES */}
-            <Suspense fallback={null}>
-                <GlowingMushrooms position={[-2.2, 0, -2.5]} scale={1.1} rotation={[0, 0.5, 0]} />
-                <GlowingMushrooms position={[2.4, 0, -2.2]} scale={1.2} rotation={[0, -0.8, 0]} />
-                <GlowingMushrooms position={[-1.5, 0, 0.5]} scale={1.0} rotation={[0, 1.2, 0]} />
-                <GlowingMushrooms position={[1.8, 0, 1.0]} scale={1.1} rotation={[0, -0.3, 0]} />
-                <GlowingMushrooms position={[-3.2, 0, -0.8]} scale={0.9} rotation={[0, 0.9, 0]} />
-                <GlowingMushrooms position={[3.0, 0, -0.5]} scale={1.05} rotation={[0, -1.1, 0]} />
-                <GlowingMushrooms position={[0.5, 0, 2.5]} scale={0.95} rotation={[0, 2.0, 0]} />
-                <GlowingMushrooms position={[-2.0, 0, 2.8]} scale={1.0} rotation={[0, -0.5, 0]} />
-            </Suspense>
-
-            {/* Luces mágicas de los hongos */}
-            <pointLight position={[-2.2, 0.6, -2.5]} color="#34d399" intensity={2.5} distance={7} decay={2} />
-            <pointLight position={[2.4, 0.6, -2.2]} color="#6ee7b7" intensity={2.5} distance={7} decay={2} />
-            <pointLight position={[0.5, 0.6, 2.5]} color="#34d399" intensity={2.0} distance={6} decay={2} />
+            {/* 🛤️ SENDERO DE PIEDRA, ROCAS Y VEGETACIÓN (.glb) INSTANCIADOS EN GPU */}
+            <InstancedGLB path="/models/stone_path.glb" instances={FOREST_STONE_PATH} />
+            <InstancedGLB path="/models/rock_2.glb" instances={FOREST_ROCK2_GLB} />
+            <InstancedGLB path="/models/grass_patch.glb" instances={FOREST_GRASS_PATCHES} />
+            <InstancedGLB path="/models/glowing_mushrooms.glb" instances={FOREST_MUSHROOMS} />
 
             {/* Partículas esmeralda flotantes */}
-            <Sparkles count={180} scale={[18, 14, 18]} size={4.0} speed={0.5} color="#34d399" />
+            <Sparkles count={24} scale={[16, 10, 16]} size={3.2} speed={0.35} color="#34d399" />
 
-            {/* 🌲 ARBOLEDA DENSA DE PINOS */}
-            <Suspense fallback={null}>
-                <PineTree position={[-6.0, 0, -5.0]} scale={1.4} />
-                <PineTree position={[-7.5, 0, -2.0]} scale={1.6} />
-                <PineTree position={[-8.5, 0, 1.5]} scale={1.5} />
-                <PineTree position={[-6.5, 0, 4.5]} scale={1.3} />
-                <PineTree position={[-4.5, 0, 6.0]} scale={1.2} />
+            {/* Detalles naturales del bosque: rocas, helechos y tocones con raíces */}
+            <InstancedRocks rocks={FOREST_ROCKS} color="#2c3e35" />
+            <InstancedForestFerns ferns={FOREST_FERNS} color="#1e5c3a" />
+            <ProceduralMossyStump position={[2.8, 0, 1.4]} rotation={[0, -0.6, 0]} scale={0.9} />
+            <ProceduralMossyStump position={[-3.7, 0, -1.9]} rotation={[0, 0.9, 0]} scale={0.75} />
 
-                <PineTree position={[6.0, 0, -5.0]} scale={1.35} />
-                <PineTree position={[7.8, 0, -2.5]} scale={1.55} />
-                <PineTree position={[8.5, 0, 2.0]} scale={1.65} />
-                <PineTree position={[6.8, 0, 4.8]} scale={1.3} />
-                <PineTree position={[4.5, 0, 6.2]} scale={1.25} />
-
-                {/* Bosque denso de pinos reales al fondo (sin PineCluster cónicos) */}
-                <PineTree position={[-4.8, 0, -8.5]} scale={1.55} rotation={[0, 0.4, 0]} />
-                <PineTree position={[4.8, 0, -8.5]} scale={1.6} rotation={[0, -0.5, 0]} />
-                <PineTree position={[-2.2, 0, -10.5]} scale={1.75} rotation={[0, 1.1, 0]} />
-                <PineTree position={[2.4, 0, -10.8]} scale={1.7} rotation={[0, -0.9, 0]} />
-                <PineTree position={[0.0, 0, -13.5]} scale={1.85} rotation={[0, 0.2, 0]} />
-                <PineTree position={[-6.5, 0, -12.0]} scale={1.8} rotation={[0, 2.0, 0]} />
-                <PineTree position={[6.5, 0, -12.0]} scale={1.8} rotation={[0, -1.6, 0]} />
-                <PineTree position={[-3.5, 0, -15.5]} scale={1.9} rotation={[0, 0.7, 0]} />
-                <PineTree position={[3.8, 0, -15.5]} scale={1.9} rotation={[0, -0.3, 0]} />
-
-                {/* Detalles de vegetación y rocas en el claro */}
-                <GrassPatch position={[-1.4, 0, -1.2]} scale={0.9} rotation={[0, 0.4, 0]} />
-                <GrassPatch position={[1.5, 0, -1.0]} scale={0.85} rotation={[0, 1.7, 0]} />
-                <GrassPatch position={[-3.8, 0, 0.2]} scale={1.0} rotation={[0, -0.6, 0]} />
-                <GrassTuft position={[-2.6, 0, -2.9]} scale={0.65} rotation={[0, 0.8, 0]} />
-                <GrassTuft position={[2.9, 0, -2.5]} scale={0.6} rotation={[0, -1.2, 0]} />
-                <GrassTuft position={[2.4, 0, 1.6]} scale={0.7} rotation={[0, 2.2, 0]} />
-                <Rock1 position={[-3.5, 0, 2.5]} scale={1.1} rotation={[0, 0.5, 0]} />
-                <Rock2 position={[3.5, 0, 2.0]} scale={1.2} rotation={[0, -0.7, 0]} />
-                <Rock1 position={[1.2, 0, -4.8]} scale={0.85} rotation={[0, 1.4, 0]} />
-                <Rock2 position={[-1.5, 0, -5.0]} scale={0.9} rotation={[0, -0.4, 0]} />
-            </Suspense>
+            {/* 🌲 ARBOLEDA DE PINOS ORIGINALES (.glb) INSTANCIADOS EN GPU */}
+            <InstancedGLB path="/models/pine_tree.glb" instances={FOREST_PINES} />
         </group>
     );
 }

@@ -1,29 +1,49 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+
+:root {
+    /* Emil Kowalski custom easing curves */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+    /* Paleta editorial oscura estilo jhongdlp + Tierra Media */
+    --lotr-void: #000000;
+    --lotr-cream: #f3d9b1;
+    --lotr-cream-bright: #f5efe6;
+    --lotr-taupe: #a19078;
+    --lotr-taupe-dim: #645b4d;
+    --lotr-amber: #ff9a3c;
+    --lotr-hairline: rgba(243, 217, 177, 0.14);
+}
 
 @layer base {
     body {
-        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
     }
 
-    h1,
-    h2,
-    h3,
     .font-cinzel {
         font-family: 'Cinzel', serif;
+    }
+
+    .font-editorial {
+        font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-mono-tech {
+        font-family: 'JetBrains Mono', monospace;
     }
 }
 
 html,
 body {
     width: 100%;
-    height: 100%;
+    min-height: 100%;
     margin: 0;
     padding: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    background-color: #070a12;
-    color: #fef3c7;
+    overflow-x: clip;
+    background-color: #000000;
+    color: #f5efe6;
 }
 
 @keyframes shimmer-slide {
@@ -37,10 +57,38 @@ body {
 
 @keyframes glow-breathe {
     0%, 100% {
-        box-shadow: 0 0 20px rgba(245, 158, 11, 0.28);
+        box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
     }
     50% {
-        box-shadow: 0 0 34px rgba(245, 158, 11, 0.55);
+        box-shadow: 0 0 32px rgba(245, 158, 11, 0.48);
+    }
+}
+
+/* Tactile press feedback (Emil: 100-160ms --ease-out, active scale 0.97) */
+.ui-pressable {
+    transition:
+        transform 160ms var(--ease-out),
+        border-color 180ms var(--ease-out),
+        box-shadow 200ms var(--ease-out),
+        background-color 180ms var(--ease-out),
+        color 180ms var(--ease-out);
+}
+
+.ui-pressable:active {
+    transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ui-hover-lift:hover {
+        transform: translateY(-2px);
+    }
+
+    .ui-hover-lift:active {
+        transform: scale(0.97);
+    }
+
+    .btn-shimmer:hover::after {
+        animation: shimmer-slide 0.75s var(--ease-out) forwards;
     }
 }
 
@@ -49,16 +97,662 @@ body {
     position: absolute;
     inset: 0;
     width: 45%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
     transform: translateX(-120%) skewX(-18deg);
-    transition: none;
     pointer-events: none;
-}
-
-.btn-shimmer:hover::after {
-    animation: shimmer-slide 0.85s ease-out forwards;
 }
 
 .amber-glow-idle {
     animation: glow-breathe 3s ease-in-out infinite;
+}
+
+/* Superficie editorial de fantasía (cristal de obsidiana + bisel interior sutil) */
+.fantasy-card {
+    background: linear-gradient(165deg, rgba(13, 18, 30, 0.88) 0%, rgba(7, 10, 18, 0.94) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow:
+        0 24px 64px -12px rgba(0, 0, 0, 0.92),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+        inset 0 0 28px rgba(245, 158, 11, 0.03);
+}
+
+.fantasy-card-emerald {
+    background: linear-gradient(165deg, rgba(10, 22, 20, 0.88) 0%, rgba(6, 12, 14, 0.94) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow:
+        0 22px 56px -12px rgba(0, 0, 0, 0.9),
+        inset 0 1px 0 0 rgba(110, 231, 183, 0.12),
+        inset 0 0 28px rgba(16, 185, 129, 0.04);
+}
+
+.fantasy-card-forge {
+    background: linear-gradient(165deg, rgba(20, 14, 14, 0.88) 0%, rgba(9, 9, 14, 0.94) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow:
+        0 14px 34px -8px rgba(0, 0, 0, 0.88),
+        inset 0 1px 0 0 rgba(251, 146, 60, 0.12);
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ═══════════════ ANIMACIONES TEMÁTICAS Y EFECTOS TÁCTILES ═══════════════ */
+@keyframes astrolabe-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes astrolabe-spin-reverse {
+    from {
+        transform: rotate(360deg);
+    }
+    to {
+        transform: rotate(0deg);
+    }
+}
+
+@keyframes rune-ripple-expand {
+    0% {
+        transform: translate(-50%, -50%) scale(0.15);
+        opacity: 0.85;
+    }
+    100% {
+        transform: translate(-50%, -50%) scale(2.6);
+        opacity: 0;
+    }
+}
+
+@keyframes forge-sheen-sweep {
+    0% {
+        transform: translateX(-130%) skewX(-20deg);
+        opacity: 0;
+    }
+    25% {
+        opacity: 0.95;
+    }
+    100% {
+        transform: translateX(240%) skewX(-20deg);
+        opacity: 0;
+    }
+}
+
+@keyframes aura-breathe {
+    0%, 100% {
+        opacity: 0.65;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.95;
+        transform: scale(1.06);
+    }
+}
+
+.astrolabe-cw {
+    animation: astrolabe-spin 95s linear infinite;
+    transform-origin: center;
+}
+
+.astrolabe-ccw {
+    animation: astrolabe-spin-reverse 68s linear infinite;
+    transform-origin: center;
+}
+
+.aura-pulse-slow {
+    animation: aura-breathe 7s ease-in-out infinite;
+}
+
+.rune-ripple-wave {
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    border-radius: 9999px;
+    pointer-events: none;
+    animation: rune-ripple-expand 620ms var(--ease-out) forwards;
+}
+
+.forge-sheen-bar {
+    position: absolute;
+    inset: 0;
+    width: 55%;
+    pointer-events: none;
+    animation: forge-sheen-sweep 680ms var(--ease-out) forwards;
+}
+
+/* Halo dinámico que sigue al cursor sobre cualquier tarjeta interactiva */
+.magic-card-spotlight {
+    position: relative;
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+.magic-card-spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+        380px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+        var(--spot-color, rgba(251, 191, 36, 0.16)),
+        transparent 68%
+    );
+    opacity: var(--spot-opacity, 0);
+    transition: opacity 220ms var(--ease-out);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.magic-card-spotlight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+        260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+        var(--spot-border, rgba(251, 191, 36, 0.75)),
+        transparent 70%
+    );
+    -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: var(--spot-opacity, 0);
+    transition: opacity 220ms var(--ease-out);
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Destello táctil temático inmediato al presionar cualquier botón o enlace con data-fx */
+button[data-fx="gold"]:active,
+a[data-fx="gold"]:active {
+    box-shadow: 0 0 26px rgba(251, 191, 36, 0.7), inset 0 0 12px rgba(254, 240, 138, 0.35);
+}
+
+button[data-fx="emerald"]:active,
+a[data-fx="emerald"]:active {
+    box-shadow: 0 0 26px rgba(52, 211, 153, 0.7), inset 0 0 12px rgba(167, 243, 208, 0.35);
+}
+
+button[data-fx="forge"]:active,
+a[data-fx="forge"]:active {
+    box-shadow: 0 0 26px rgba(249, 115, 22, 0.75), inset 0 0 12px rgba(254, 240, 138, 0.35);
+}
+
+button[data-fx="cyan"]:active,
+a[data-fx="cyan"]:active {
+    box-shadow: 0 0 26px rgba(56, 189, 248, 0.7), inset 0 0 12px rgba(186, 230, 253, 0.35);
+}
+
+/* ═══════════════ ESTÉTICA EDITORIAL CINEMATOGRÁFICA (ESTILO JHONGDLP × LOTR) ═══════════════ */
+.lotr-glass {
+    background: linear-gradient(180deg, rgba(22, 19, 15, 0.62) 0%, rgba(10, 9, 8, 0.82) 100%);
+    border: 1px solid rgba(243, 217, 177, 0.14);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.lotr-tile-icon {
+    background: rgba(243, 217, 177, 0.035);
+    border: 1px solid rgba(243, 217, 177, 0.13);
+    transition:
+        transform 180ms var(--ease-out),
+        border-color 180ms var(--ease-out),
+        background-color 180ms var(--ease-out),
+        box-shadow 200ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .lotr-tile-icon:hover {
+        transform: translateY(-2px);
+        background: rgba(255, 154, 60, 0.10);
+        border-color: rgba(243, 217, 177, 0.42);
+        box-shadow: 0 6px 20px rgba(255, 154, 60, 0.16);
+    }
+}
+
+/* Micro-interacción de doble ícono deslizante en CTAs (HABLEMOS ↗ / VOLVER AL HORIZONTE ↑) */
+.dual-icon-box {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    width: 1.05em;
+    height: 1.05em;
+}
+
+.dual-icon-box .icon-primary,
+.dual-icon-box .icon-clone {
+    transition: transform 240ms var(--ease-out);
+}
+
+.dual-icon-box .icon-clone {
+    position: absolute;
+    transform: translate(-115%, 115%);
+}
+
+.dual-icon-box.dir-right .icon-clone {
+    transform: translate(-125%, 0);
+}
+
+.dual-icon-box.dir-up .icon-clone {
+    transform: translate(0, 125%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cta-dual:hover .dual-icon-box.dir-diag .icon-primary {
+        transform: translate(115%, -115%);
+    }
+    .cta-dual:hover .dual-icon-box.dir-diag .icon-clone {
+        transform: translate(0, 0);
+    }
+    .cta-dual:hover .dual-icon-box.dir-right .icon-primary {
+        transform: translate(125%, 0);
+    }
+    .cta-dual:hover .dual-icon-box.dir-right .icon-clone {
+        transform: translate(0, 0);
+    }
+    .cta-dual:hover .dual-icon-box.dir-up .icon-primary {
+        transform: translate(0, -125%);
+    }
+    .cta-dual:hover .dual-icon-box.dir-up .icon-clone {
+        transform: translate(0, 0);
+    }
+}
+
+/* Efecto vertical clip-slide para enlaces de navegación del footer */
+.clip-nav-link {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    height: 1.45em;
+    line-height: 1.45em;
+}
+
+.clip-nav-link > span {
+    display: block;
+    transition: transform 240ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .clip-nav-link:hover > span {
+        transform: translateY(-100%);
+    }
+}
+
+/* Pista del carrusel horizontal 3D de proyectos con variable CSS reactiva */
+.lotr-carousel-track {
+    --track-gap: 24px;
+    gap: var(--track-gap);
+}
+
+@media (min-width: 640px) {
+    .lotr-carousel-track {
+        --track-gap: 40px;
+    }
+}
+
+/* Grilla Bento asimétrica de 6 bloques con esquinas rectas (0px) y bordes 1px */
+.lotr-bento-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1px;
+    background-color: rgba(243, 217, 177, 0.16);
+    border: 1px solid rgba(243, 217, 177, 0.16);
+}
+
+@media (min-width: 768px) {
+    .lotr-bento-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .lotr-bento-grid {
+        grid-template-columns: 1.35fr 0.95fr 1.05fr;
+        grid-template-rows: 220px 220px 230px;
+        grid-template-areas:
+            "a b c"
+            "a d c"
+            "e e f";
+    }
+    .bento-a { grid-area: a; }
+    .bento-b { grid-area: b; }
+    .bento-c { grid-area: c; }
+    .bento-d { grid-area: d; }
+    .bento-e { grid-area: e; }
+    .bento-f { grid-area: f; }
+}
+
+/* ═══════════════ MODELADO 2D ARTICULADO EN GPU (TRANSFORM & OPACITY) ═══════════════ */
+@keyframes rig-windmill-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes rig-gear-ccw {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+}
+
+@keyframes rig-pendulum-slow {
+    0% { transform: rotate(-4.5deg); }
+    100% { transform: rotate(4.5deg); }
+}
+
+@keyframes rig-pendulum-deep {
+    0% { transform: rotate(-2.8deg); }
+    100% { transform: rotate(2.8deg); }
+}
+
+@keyframes rig-bough-sway {
+    0% { transform: rotate(-2.1deg); }
+    100% { transform: rotate(1.9deg); }
+}
+
+@keyframes rig-flame-dance {
+    0% { transform: scaleY(0.88) scaleX(1.04) skewX(-3deg); }
+    50% { transform: scaleY(1.12) scaleX(0.95) skewX(2.5deg); }
+    100% { transform: scaleY(0.96) scaleX(1.02) skewX(-1.5deg); }
+}
+
+@keyframes rig-smoke-wave {
+    0% { transform: translate3d(0, 0, 0) scaleX(0.96); opacity: 0.42; }
+    100% { transform: translate3d(6px, -8px, 0) scaleX(1.08); opacity: 0.68; }
+}
+
+@keyframes rig-wing-flap {
+    0% { transform: scaleY(1); }
+    100% { transform: scaleY(0.28); }
+}
+
+@keyframes rig-bird-drift {
+    0% { transform: translate3d(-12vw, 4px, 0); opacity: 0; }
+    10% { opacity: 0.85; }
+    90% { opacity: 0.85; }
+    100% { transform: translate3d(108vw, -22px, 0); opacity: 0; }
+}
+
+@keyframes rig-swanboat-glide {
+    0% { transform: translate3d(-14px, 2px, 0) rotate(-0.8deg); }
+    100% { transform: translate3d(16px, -2px, 0) rotate(0.8deg); }
+}
+
+@keyframes rig-magma-flow {
+    0% { transform: translate3d(-3%, 0, 0); }
+    100% { transform: translate3d(3%, 0, 0); }
+}
+
+@keyframes rig-float-gem {
+    0% { transform: translate3d(0, 5px, 0); }
+    100% { transform: translate3d(0, -7px, 0); }
+}
+
+.rig-sails {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rig-windmill-spin 26s linear infinite;
+}
+
+.rig-gear-large {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rig-windmill-spin 24s linear infinite;
+}
+
+.rig-gear-small {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rig-gear-ccw 16s linear infinite;
+}
+
+.rig-pendulum {
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+    animation: rig-pendulum-slow 4.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-pendulum-alt {
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+    animation: rig-pendulum-slow 5.6s -2.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-heavy-chain {
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+    animation: rig-pendulum-deep 6.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-heavy-chain-alt {
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+    animation: rig-pendulum-deep 7.1s -3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-bough-left {
+    transform-box: fill-box;
+    transform-origin: 0% 20%;
+    animation: rig-bough-sway 6.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-bough-right {
+    transform-box: fill-box;
+    transform-origin: 100% 20%;
+    animation: rig-bough-sway 7.4s -2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: rig-flame-dance 0.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-flame-fast {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: rig-flame-dance 0.68s -0.3s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-smoke {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: rig-smoke-wave 4.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-wing {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: rig-wing-flap 0.55s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-wing-eagle {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: rig-wing-flap 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-bird-flight-1 {
+    animation: rig-bird-drift 28s linear infinite;
+}
+
+.rig-bird-flight-2 {
+    animation: rig-bird-drift 34s -14s linear infinite;
+}
+
+.rig-swanboat {
+    animation: rig-swanboat-glide 9.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-magma-wave {
+    animation: rig-magma-flow 6.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-arkenstone {
+    animation: rig-float-gem 4.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+@keyframes rig-hobbit-breathe {
+    0% { transform: translate3d(0, 1.5px, 0) rotate(-0.4deg); }
+    100% { transform: translate3d(0, -2.5px, 0) rotate(0.6deg); }
+}
+
+@keyframes rig-hobbit-head {
+    0% { transform: rotate(-1.8deg); }
+    100% { transform: rotate(1.6deg); }
+}
+
+@keyframes rig-cloak-wave {
+    0% { transform: rotate(-2.8deg) skewX(-1.6deg); }
+    100% { transform: rotate(3.2deg) skewX(1.8deg); }
+}
+
+@keyframes rig-grass-sway {
+    0% { transform: rotate(-4.5deg); }
+    100% { transform: rotate(4.5deg); }
+}
+
+.rig-hobbit-torso {
+    transform-box: fill-box;
+    transform-origin: 50% 90%;
+    animation: rig-hobbit-breathe 3.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-hobbit-head {
+    transform-box: fill-box;
+    transform-origin: 55% 92%;
+    animation: rig-hobbit-head 4.7s -1.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-cloak-outer {
+    transform-box: fill-box;
+    transform-origin: 35% 8%;
+    animation: rig-cloak-wave 4.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-cloak-inner {
+    transform-box: fill-box;
+    transform-origin: 35% 8%;
+    animation: rig-cloak-wave 4.9s -1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-grass {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: rig-grass-sway 3.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+@keyframes rig-cloud-glide {
+    0% { transform: translate3d(-4%, 0, 0); }
+    100% { transform: translate3d(4%, 0, 0); }
+}
+
+@keyframes rig-mist-glide {
+    0% { transform: translate3d(-5%, 0, 0); opacity: 0.34; }
+    100% { transform: translate3d(5%, 0, 0); opacity: 0.58; }
+}
+
+@keyframes rig-moonbeam-pulse {
+    0% { transform: rotate(-1.6deg) scaleX(0.94); opacity: 0.24; }
+    100% { transform: rotate(1.6deg) scaleX(1.06); opacity: 0.46; }
+}
+
+@keyframes rig-lava-glow {
+    0% { opacity: 0.58; transform: scaleY(0.96); }
+    100% { opacity: 0.92; transform: scaleY(1.04); }
+}
+
+.rig-cloud-slow {
+    animation: rig-cloud-glide 24s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-cloud-alt {
+    animation: rig-cloud-glide 31s -11s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate-reverse;
+}
+
+.rig-mist-drift {
+    animation: rig-mist-glide 16s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-moonbeam {
+    transform-origin: 50% 0%;
+    animation: rig-moonbeam-pulse 8.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.rig-magma-wave-rev {
+    animation: rig-magma-flow 8.2s -3.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate-reverse;
+}
+
+.rig-lava-breathe {
+    transform-origin: 50% 100%;
+    animation: rig-lava-glow 3.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+/* Accessibility: reduced motion keeps opacity/color transitions, removes transform motion */
+@media (prefers-reduced-motion: reduce) {
+    .ui-pressable,
+    .ui-hover-lift,
+    .lotr-tile-icon {
+        transition:
+            border-color 180ms ease,
+            background-color 180ms ease,
+            color 180ms ease,
+            opacity 200ms ease;
+    }
+
+    .ui-pressable:active,
+    .ui-hover-lift:hover,
+    .ui-hover-lift:active,
+    .lotr-tile-icon:hover {
+        transform: none;
+    }
+
+    .btn-shimmer::after,
+    .amber-glow-idle,
+    .astrolabe-cw,
+    .astrolabe-ccw,
+    .aura-pulse-slow,
+    .rune-ripple-wave,
+    .forge-sheen-bar,
+    .rig-sails,
+    .rig-gear-large,
+    .rig-gear-small,
+    .rig-pendulum,
+    .rig-pendulum-alt,
+    .rig-heavy-chain,
+    .rig-heavy-chain-alt,
+    .rig-bough-left,
+    .rig-bough-right,
+    .rig-flame,
+    .rig-flame-fast,
+    .rig-smoke,
+    .rig-wing,
+    .rig-wing-eagle,
+    .rig-bird-flight-1,
+    .rig-bird-flight-2,
+    .rig-swanboat,
+    .rig-magma-wave,
+    .rig-magma-wave-rev,
+    .rig-arkenstone,
+    .rig-hobbit-torso,
+    .rig-hobbit-head,
+    .rig-cloak-outer,
+    .rig-cloak-inner,
+    .rig-grass,
+    .rig-cloud-slow,
+    .rig-cloud-alt,
+    .rig-mist-drift,
+    .rig-moonbeam,
+    .rig-lava-breathe {
+        animation: none;
+    }
 }

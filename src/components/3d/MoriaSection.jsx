@@ -1,17 +1,16 @@
-import React, { useRef, Suspense, useMemo } from 'react';
+import React, { useRef, Suspense, useMemo, useEffect } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { useScroll, Sparkles, Cloud } from '@react-three/drei';
+import { Sparkles } from '@react-three/drei';
+import { scrollStore } from './scrollStore';
 import { createStoneTileTextures } from './ProceduralTextures';
 import {
-    DwarfColumn,
+    InstancedGLB,
     StoneArch,
-    BrazierModel,
     AnvilModel,
-    FireModel,
-    Rock1,
-    Rock2
+    FireModel
 } from './Models';
+import { InstancedStalactites, InstancedRocks } from './ProceduralAssets';
 
 const LAVA_VERTEX_SHADER = /* glsl */ `
     uniform float uTime;
@@ -48,12 +47,12 @@ const LAVA_FRAGMENT_SHADER = /* glsl */ `
         );
     }
 
-    // FBM de 6 octavas para turbulencia volcánica fina y granulada (sin rayas)
+    // FBM de 4 octavas para turbulencia volcánica fluida y rápida en GPU
     float fbm(vec2 p) {
         float v = 0.0;
         float a = 0.5;
         mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 4; i++) {
             v += a * noise(p);
             p = rot * p * 2.04 + vec2(1.7, 9.2);
             a *= 0.5;
@@ -80,30 +79,33 @@ const LAVA_FRAGMENT_SHADER = /* glsl */ `
         float f = fbm(baseUv + 2.8 * r);
         float micro = fbm(baseUv * 3.4 - r * 1.5);
 
-        // Contraste entre costra oscura, rojo sangre y núcleos amarillos
-        float heat = clamp(f * 0.82 + micro * 0.28 - 0.08, 0.0, 1.0);
-        heat = pow(heat, 1.15);
+        // Contraste realista entre placas de basalto enfriado y grietas incandescentes
+        float rawHeat = f * 0.78 + micro * 0.30 - 0.06;
+        float crustBreak = smoothstep(0.32, 0.48, rawHeat);
+        float fissure = smoothstep(0.42, 0.68, rawHeat + (micro - 0.5) * 0.22);
+        float heat = clamp(mix(rawHeat * 0.35, rawHeat * 1.15, crustBreak) + fissure * 0.22, 0.0, 1.0);
 
-        // Borde natural irregular junto a la piedra
+        // Borde natural irregular junto a la piedra + brillo térmico en las orillas
         float edgeNoise = (f - 0.5) * 0.24;
-        float bankMask = 1.0 - smoothstep(0.68, 1.0, distFromCenter + edgeNoise);
-        heat *= (0.25 + 0.75 * bankMask);
+        float bankMask = 1.0 - smoothstep(0.65, 0.98, distFromCenter + edgeNoise);
+        float shoreGlow = smoothstep(0.55, 0.88, distFromCenter) * (1.0 - smoothstep(0.88, 1.02, distFromCenter));
+        heat = heat * (0.28 + 0.72 * bankMask) + shoreGlow * 0.14;
 
-        // Paleta exacta de magma volcánico realista (negro rojizo -> rojo intenso -> naranja -> amarillo)
-        vec3 darkCrust  = vec3(0.04, 0.006, 0.003);
-        vec3 deepRed    = vec3(0.45, 0.025, 0.004);
-        vec3 bloodRed   = vec3(0.95, 0.09,  0.008);
-        vec3 vividOrange = vec3(1.55, 0.42, 0.02);
-        vec3 brightGold = vec3(2.15, 1.35, 0.14);
+        // Paleta volcánica: basalto negro mate -> rojo brasa -> naranja vivo -> núcleo blanco-dorado
+        vec3 darkCrust   = vec3(0.035, 0.014, 0.010);
+        vec3 deepRed     = vec3(0.50,  0.03,  0.005);
+        vec3 bloodRed    = vec3(1.05,  0.12,  0.01);
+        vec3 vividOrange = vec3(1.70,  0.48,  0.03);
+        vec3 whiteCore   = vec3(2.55,  1.65,  0.32);
 
         vec3 col = darkCrust;
-        col = mix(col, deepRed,     smoothstep(0.12, 0.30, heat));
-        col = mix(col, bloodRed,    smoothstep(0.30, 0.52, heat));
-        col = mix(col, vividOrange, smoothstep(0.52, 0.72, heat));
-        col = mix(col, brightGold,  smoothstep(0.74, 0.94, heat));
+        col = mix(col, deepRed,     smoothstep(0.10, 0.28, heat));
+        col = mix(col, bloodRed,    smoothstep(0.28, 0.50, heat));
+        col = mix(col, vividOrange, smoothstep(0.50, 0.72, heat));
+        col = mix(col, whiteCore,   smoothstep(0.74, 0.95, heat));
 
-        // Fundido suave con la piedra del borde
-        col *= smoothstep(1.0, 0.80, distFromCenter + edgeNoise * 0.5);
+        // Fundido suave con el borde rocoso de basalto
+        col *= smoothstep(1.0, 0.80, distFromCenter + edgeNoise * 0.45);
 
         gl_FragColor = vec4(col, 1.0);
     }
@@ -146,108 +148,98 @@ function createRiverRibbonGeometry(curve, segments = 180, halfWidth = 1.75) {
     return geo;
 }
 
-// 🔥 ANTORCHA DE COLUMNA CON PARPADEO DE FUEGO REFORZADO
-function ColumnTorch({ position, rotation = [0, 0, 0], color = '#f97316' }) {
-    const lightRef = useRef();
+// Crea bordes elevados de basalto volcánico encauzando el río de lava
+function createLavaBankGeometry(curve, segments = 110, innerHalf = 1.58, outerHalf = 2.55) {
+    const positions = [];
+    const indices = [];
+    const up = new THREE.Vector3(0, 1, 0);
 
-    useFrame((state) => {
-        const time = state.clock.elapsedTime * 10;
-        if (lightRef.current) {
-            lightRef.current.intensity = 6.0 + Math.sin(time) * 1.8 + Math.cos(time * 2.7) * 1.1;
+    const buildSide = (sign) => {
+        const baseVertexOffset = positions.length / 3;
+        for (let i = 0; i <= segments; i++) {
+            const t = i / segments;
+            const pt = curve.getPoint(t);
+            const tangent = curve.getTangent(t).normalize();
+            const side = new THREE.Vector3().crossVectors(tangent, up).normalize();
+
+            const n1 = Math.sin(i * 1.7 + sign * 2.1) * 0.05;
+            const n2 = Math.cos(i * 2.9 - sign * 1.3) * 0.035;
+
+            const inner = pt.clone().addScaledVector(side, sign * (innerHalf + n1));
+            const ridge = pt.clone().addScaledVector(side, sign * (innerHalf + 0.34 + n2));
+            const outer = pt.clone().addScaledVector(side, sign * outerHalf);
+
+            positions.push(inner.x, -0.02, inner.z);
+            positions.push(ridge.x, 0.13 + Math.abs(n1) * 0.8, ridge.z);
+            positions.push(outer.x, 0.0, outer.z);
+
+            if (i < segments) {
+                const row = baseVertexOffset + i * 3;
+                const nextRow = row + 3;
+                if (sign > 0) {
+                    indices.push(row, nextRow, row + 1);
+                    indices.push(row + 1, nextRow, nextRow + 1);
+                    indices.push(row + 1, nextRow + 1, row + 2);
+                    indices.push(row + 2, nextRow + 1, nextRow + 2);
+                } else {
+                    indices.push(row, row + 1, nextRow);
+                    indices.push(row + 1, nextRow + 1, nextRow);
+                    indices.push(row + 1, row + 2, nextRow + 1);
+                    indices.push(row + 2, nextRow + 2, nextRow + 1);
+                }
+            }
         }
-    });
+    };
 
+    buildSide(-1);
+    buildSide(1);
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+}
+
+// 🔥 ANTORCHA DE COLUMNA LIGERA (Sin pointLight individual por antorcha para evitar 10 luces PBR extra)
+function ColumnTorch({ position, rotation = [0, 0, 0] }) {
     return (
         <group position={position} rotation={rotation}>
-            {/* Placa base de hierro */}
-            <mesh position={[-0.08, -0.2, 0]}>
-                <boxGeometry args={[0.08, 0.42, 0.26]} />
-                <meshStandardMaterial color="#1a1c23" roughness={0.35} metalness={0.88} />
+            <mesh position={[-0.06, -0.18, 0]}>
+                <boxGeometry args={[0.08, 0.38, 0.2]} />
+                <meshStandardMaterial color="#1a1c23" roughness={0.4} metalness={0.85} />
             </mesh>
-
-            {/* Pernos decorativos */}
-            <mesh position={[-0.03, -0.05, 0.08]}>
-                <boxGeometry args={[0.03, 0.04, 0.04]} />
-                <meshStandardMaterial color="#111217" roughness={0.3} metalness={0.9} />
+            <mesh position={[0.04, -0.08, 0]} rotation={[0, 0, -0.35]}>
+                <cylinderGeometry args={[0.07, 0.035, 0.55, 6]} />
+                <meshStandardMaterial color="#241811" roughness={0.85} />
             </mesh>
-            <mesh position={[-0.03, -0.35, 0.08]}>
-                <boxGeometry args={[0.03, 0.04, 0.04]} />
-                <meshStandardMaterial color="#111217" roughness={0.3} metalness={0.9} />
-            </mesh>
-            <mesh position={[-0.03, -0.05, -0.08]}>
-                <boxGeometry args={[0.03, 0.04, 0.04]} />
-                <meshStandardMaterial color="#111217" roughness={0.3} metalness={0.9} />
-            </mesh>
-            <mesh position={[-0.03, -0.35, -0.08]}>
-                <boxGeometry args={[0.03, 0.04, 0.04]} />
-                <meshStandardMaterial color="#111217" roughness={0.3} metalness={0.9} />
-            </mesh>
-
-            {/* Anillo de sujeción */}
-            <mesh position={[-0.02, -0.2, 0]} rotation={[0, 0, Math.PI / 2]}>
-                <cylinderGeometry args={[0.065, 0.065, 0.1, 8]} />
-                <meshStandardMaterial color="#14151a" roughness={0.4} metalness={0.85} />
-            </mesh>
-
-            {/* Mango de madera */}
-            <mesh position={[0, -0.15, 0]} rotation={[0, 0, -0.35]}>
-                <cylinderGeometry args={[0.04, 0.03, 0.65, 6]} />
-                <meshStandardMaterial color="#2d1b0e" roughness={0.9} />
-            </mesh>
-
-            {/* Copa metálica */}
-            <mesh position={[0.1, 0.1, 0]}>
-                <cylinderGeometry args={[0.09, 0.06, 0.25, 6]} />
-                <meshStandardMaterial color="#1c1e24" roughness={0.4} metalness={0.8} />
-            </mesh>
-
-            {/* Fuego 3D */}
-            <Suspense fallback={null}>
-                <FireModel position={[0.1, 0.28, 0]} scale={0.4} />
-            </Suspense>
-
-            {/* Luz puntual parpadeante */}
-            <pointLight
-                ref={lightRef}
-                position={[0.1, 0.35, 0]}
-                color={color}
-                intensity={6.0}
-                distance={15}
-                decay={2}
-            />
+            <FireModel position={[0.1, 0.22, 0]} scale={0.42} />
         </group>
     );
 }
 
-// 🔥 BRASERO DE PISO CON PARPADEO
-function FireBrazier({ position, color = '#f97316' }) {
-    const lightRef = useRef();
+const MORIA_COLUMNS = [
+    { position: [-5.1, 0, 5.5], scale: 1.18, rotation: [0, 0.1, 0] },
+    { position: [-5.0, 0, -0.5], scale: 1.2, rotation: [0, -0.15, 0] },
+    { position: [-5.2, 0, -6.5], scale: 1.15, rotation: [0, 0.2, 0] },
+    { position: [-5.0, 0, -12.5], scale: 1.22, rotation: [0, -0.08, 0] },
+    { position: [5.1, 0, 5.5], scale: 1.2, rotation: [0, -0.2, 0] },
+    { position: [5.2, 0, -0.5], scale: 1.16, rotation: [0, 0.1, 0] },
+    { position: [4.9, 0, -6.5], scale: 1.22, rotation: [0, -0.1, 0] },
+    { position: [5.1, 0, -12.5], scale: 1.18, rotation: [0, 0.18, 0] },
+];
 
-    useFrame((state) => {
-        if (lightRef.current) {
-            const time = state.clock.elapsedTime * 9.5;
-            lightRef.current.intensity = 6.2 + Math.sin(time) * 1.6 + Math.cos(time * 2.3) * 0.9;
-        }
-    });
-
-    return (
-        <group position={position}>
-            <Suspense fallback={null}>
-                <BrazierModel position={[0, 0, 0]} scale={0.45} />
-                <FireModel position={[0, 0.32, 0]} scale={0.5} />
-            </Suspense>
-
-            <pointLight
-                ref={lightRef}
-                position={[0, 0.5, 0]}
-                color={color}
-                intensity={6.0}
-                distance={16}
-                decay={2}
-            />
-        </group>
-    );
-}
+const MORIA_ROCKS = [
+    { position: [-1.6, 0, 6.5], scale: 0.65, rotation: [0, 0.4, 0] },
+    { position: [1.7, 0, 4.5], scale: 0.7, rotation: [0, -0.6, 0] },
+    { position: [-1.5, 0, 0.5], scale: 0.8, rotation: [0, 1.2, 0] },
+    { position: [1.8, 0, -3.5], scale: 0.65, rotation: [0, 0.8, 0] },
+    { position: [-1.6, 0, -7.5], scale: 0.8, rotation: [0, -0.5, 0] },
+    { position: [1.5, 0, -11.5], scale: 0.75, rotation: [0, 1.5, 0] },
+    { position: [0.25, -0.18, 4.2], scale: 0.5, rotation: [0.2, 0.7, 0.1] },
+    { position: [-0.35, -0.2, -2.0], scale: 0.55, rotation: [-0.1, 2.1, 0.2] },
+    { position: [0.15, -0.18, -8.5], scale: 0.52, rotation: [0.15, -1.1, 0] },
+];
 
 // 🐍 CAMINO DE PIEDRA ENANA
 export function MoriaCurvedPath() {
@@ -265,8 +257,8 @@ export function MoriaCurvedPath() {
     }, []);
 
     return (
-        <mesh position={[0, 0, 0]} scale={[1, 0.006, 1]} receiveShadow>
-            <tubeGeometry args={[curve, 180, 1.6, 16, false]} />
+        <mesh position={[0, 0, 0]} scale={[1, 0.006, 1]}>
+            <tubeGeometry args={[curve, 56, 1.6, 8, false]} />
             <meshStandardMaterial
                 color="#2a303d"
                 roughness={0.75}
@@ -290,10 +282,10 @@ function CurvedMagmaFissure() {
         ]);
     }, []);
 
-    const emberCount = 75;  // Cantidad moderada de chispas
+    const emberCount = 42;  // Chispas ligeras a 60 FPS
     const maxHeight = 2.6;   // Altura máxima reducida para no invadir la interfaz
 
-    // 1. Inicializar las chispas alineadas ceñidamente al magma
+    // 1. Inicializar las chispas alineadas ceñidamente al magma con semilla determinista
     const { emberPositions, emberColors, baseCoords, speeds, phases } = useMemo(() => {
         const pos = new Float32Array(emberCount * 3);
         const col = new Float32Array(emberCount * 3);
@@ -301,14 +293,20 @@ function CurvedMagmaFissure() {
         const spd = new Float32Array(emberCount);
         const phs = new Float32Array(emberCount);
 
+        let seed = 7919;
+        const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        };
+
         for (let i = 0; i < emberCount; i++) {
-            const t = Math.random();
+            const t = rand();
             const point = curve.getPoint(t);
 
             // Origen estrecho sobre la trayectoria de la lava
-            const bx = point.x + (Math.random() - 0.5) * 0.8;
-            const bz = point.z + (Math.random() - 0.5) * 0.8;
-            const y = Math.random() * maxHeight;
+            const bx = point.x + (rand() - 0.5) * 0.8;
+            const bz = point.z + (rand() - 0.5) * 0.8;
+            const y = rand() * maxHeight;
 
             base[i * 2] = bx;
             base[i * 2 + 1] = bz;
@@ -317,8 +315,8 @@ function CurvedMagmaFissure() {
             pos[i * 3 + 1] = y;
             pos[i * 3 + 2] = bz;
 
-            spd[i] = 0.004 + Math.random() * 0.008;
-            phs[i] = Math.random() * Math.PI * 2;
+            spd[i] = 0.004 + rand() * 0.008;
+            phs[i] = rand() * Math.PI * 2;
 
             col[i * 3] = 1.0;
             col[i * 3 + 1] = 0.55;
@@ -338,22 +336,31 @@ function CurvedMagmaFissure() {
     const lavaMatRef = useRef();
     const lavaLight1Ref = useRef();
     const lavaLight2Ref = useRef();
-    const lavaLight3Ref = useRef();
 
-    const riverGeometry = useMemo(() => createRiverRibbonGeometry(curve, 180, 1.8), [curve]);
+    const riverGeometry = useMemo(() => createRiverRibbonGeometry(curve, 100, 1.8), [curve]);
+    const bankGeometry = useMemo(() => createLavaBankGeometry(curve, 70, 1.58, 2.55), [curve]);
     const lavaUniforms = useMemo(() => ({
         uTime: { value: 0 }
     }), []);
 
+    useEffect(() => {
+        return () => {
+            riverGeometry.dispose();
+            bankGeometry.dispose();
+        };
+    }, [riverGeometry, bankGeometry]);
+
     useFrame((state, delta) => {
+        const p = scrollStore.progress;
+        if (p < 0.58 || p > 0.87) return;
+
         if (lavaMatRef.current) {
             lavaMatRef.current.uniforms.uTime.value += delta;
         }
 
         const time = state.clock.elapsedTime;
-        if (lavaLight1Ref.current) lavaLight1Ref.current.intensity = 6.8 + Math.sin(time * 2.1) * 1.1;
-        if (lavaLight2Ref.current) lavaLight2Ref.current.intensity = 7.4 + Math.cos(time * 1.8) * 1.2;
-        if (lavaLight3Ref.current) lavaLight3Ref.current.intensity = 6.8 + Math.sin(time * 2.5 + 1.0) * 1.1;
+        if (lavaLight1Ref.current) lavaLight1Ref.current.intensity = 10.5 + Math.sin(time * 2.1) * 1.4;
+        if (lavaLight2Ref.current) lavaLight2Ref.current.intensity = 10.8 + Math.cos(time * 1.8) * 1.4;
 
         if (!pointsRef.current) return;
         const pos = pointsRef.current.geometry.attributes.position.array;
@@ -368,9 +375,9 @@ function CurvedMagmaFissure() {
             pos[i * 3] = bx + Math.sin(time * 2.5 + phases[i]) * 0.15;
             pos[i * 3 + 2] = bz + Math.cos(time * 2.0 + phases[i]) * 0.15;
 
-            // Fade out acentuado (se disuelven velozmente al elevarse)
+            // Fade out cuadrático rápido (evita Math.pow por partícula cada frame)
             const progress = currentY / maxHeight;
-            const fade = Math.max(0.0, 1.0 - Math.pow(progress, 1.8));
+            const fade = Math.max(0.0, 1.0 - progress * progress);
 
             col[i * 3] = 1.0 * fade;
             col[i * 3 + 1] = 0.55 * fade;
@@ -398,7 +405,7 @@ function CurvedMagmaFissure() {
     return (
         <group position={[0, 0, 0]}>
             {/* Río de magma plano en cinta con UV continuos y movimiento real */}
-            <mesh geometry={riverGeometry} position={[0, 0.015, 0]}>
+            <mesh geometry={riverGeometry} position={[0, 0.025, 0]}>
                 <shaderMaterial
                     ref={lavaMatRef}
                     vertexShader={LAVA_VERTEX_SHADER}
@@ -406,6 +413,11 @@ function CurvedMagmaFissure() {
                     uniforms={lavaUniforms}
                     toneMapped={false}
                 />
+            </mesh>
+
+            {/* Bordes elevados de basalto volcánico encauzando la lava */}
+            <mesh geometry={bankGeometry} receiveShadow>
+                <meshStandardMaterial color="#171210" roughness={0.94} metalness={0.14} />
             </mesh>
 
             {/* ✨ CHISPAS FINAS Y DE TAMAÑO REDUCIDO */}
@@ -433,25 +445,12 @@ function CurvedMagmaFissure() {
                 />
             </points>
 
-            <Suspense fallback={null}>
-                {/* Rocas de borde */}
-                <Rock1 position={[-1.6, 0, 7]} scale={0.6} rotation={[0, 0.4, 0]} />
-                <Rock2 position={[1.7, 0, 5]} scale={0.7} rotation={[0, -0.6, 0]} />
-                <Rock1 position={[-1.5, 0, 1]} scale={0.8} rotation={[0, 1.2, 0]} />
-                <Rock2 position={[1.8, 0, -3]} scale={0.65} rotation={[0, 0.8, 0]} />
-                <Rock1 position={[-1.6, 0, -7]} scale={0.8} rotation={[0, -0.5, 0]} />
-                <Rock2 position={[1.5, 0, -11]} scale={0.75} rotation={[0, 1.5, 0]} />
+            {/* Rocas de borde e islotes instanciados en 1 draw call */}
+            <InstancedRocks rocks={MORIA_ROCKS} color="#231d1b" />
 
-                {/* Islotes de basalto semi-sumergidos rompiendo la simetría del cauce */}
-                <Rock2 position={[0.25, -0.18, 4.5]} scale={0.52} rotation={[0.2, 0.7, 0.1]} />
-                <Rock1 position={[-0.35, -0.2, -1.8]} scale={0.58} rotation={[-0.1, 2.1, 0.2]} />
-                <Rock2 position={[0.15, -0.18, -8.5]} scale={0.55} rotation={[0.15, -1.1, 0]} />
-            </Suspense>
-
-            {/* Luces de la lava proyectadas hacia la caverna con pulso de calor */}
-            <pointLight ref={lavaLight1Ref} position={[-0.2, 0.4, 6]} color="#ff4500" intensity={7.0} distance={18} decay={2} />
-            <pointLight ref={lavaLight2Ref} position={[0.3, 0.4, 0]} color="#ff5500" intensity={7.5} distance={18} decay={2} />
-            <pointLight ref={lavaLight3Ref} position={[-0.1, 0.4, -7]} color="#ff4500" intensity={7.0} distance={18} decay={2} />
+            {/* 2 luces principales del río de lava con pulso cálido (en vez de 17 luces puntuales) */}
+            <pointLight ref={lavaLight1Ref} position={[0, 1.2, 3]} color="#ff5500" intensity={11.0} distance={24} decay={2} />
+            <pointLight ref={lavaLight2Ref} position={[0, 1.2, -8]} color="#ff4500" intensity={11.0} distance={24} decay={2} />
         </group>
     );
 }
@@ -465,10 +464,10 @@ function DwarfCeilingVault({ z }) {
                 <boxGeometry args={[13.5, 0.75, 1.1]} />
                 <meshStandardMaterial color="#1c2029" roughness={0.88} metalness={0.2} />
             </mesh>
-            {/* Moldura inferior */}
+            {/* Moldura inferior con reflejo cálido del río de magma (0 luces extra) */}
             <mesh position={[0, -0.45, 0]}>
                 <boxGeometry args={[12.8, 0.25, 0.7]} />
-                <meshStandardMaterial color="#272c38" roughness={0.8} metalness={0.25} />
+                <meshStandardMaterial color="#33221a" emissive="#9a3412" emissiveIntensity={0.38} roughness={0.75} metalness={0.3} />
             </mesh>
             {/* Ménsulas angulares laterales */}
             <mesh position={[-5.1, -0.95, 0]} rotation={[0, 0, Math.PI / 4]}>
@@ -484,14 +483,19 @@ function DwarfCeilingVault({ z }) {
 }
 
 export function MoriaSection() {
-    const scroll = useScroll();
     const groupRef = useRef();
     const stoneTextures = useMemo(() => createStoneTileTextures(14, 16), []);
 
+    useEffect(() => {
+        return () => {
+            stoneTextures.map?.dispose();
+            stoneTextures.bumpMap?.dispose();
+        };
+    }, [stoneTextures]);
+
     useFrame(() => {
-        if (!scroll) return;
-        // Moria es exclusivamente visible entre los cortes negros de Cap II y Cap III
-        const isNearMoria = scroll.offset >= 0.600 && scroll.offset < 0.850;
+        const p = scrollStore.progress;
+        const isNearMoria = p >= 0.600 && p < 0.850;
         if (groupRef.current) {
             groupRef.current.visible = isNearMoria;
         }
@@ -526,97 +530,61 @@ export function MoriaSection() {
             </mesh>
 
             {/* Bóvedas transversales conectando cada par de columnas */}
-            <DwarfCeilingVault z={6.0} />
-            <DwarfCeilingVault z={0.5} />
-            <DwarfCeilingVault z={-5.0} />
-            <DwarfCeilingVault z={-10.7} />
-            <DwarfCeilingVault z={-16.0} />
+            <DwarfCeilingVault z={5.5} />
+            <DwarfCeilingVault z={-0.5} />
+            <DwarfCeilingVault z={-6.5} />
+            <DwarfCeilingVault z={-12.5} />
 
-            {/* Humo volcánico tenue y cenizas flotantes en la galería */}
-            <Cloud
-                position={[0, 4.8, -6]}
-                opacity={0.14}
-                speed={0.18}
-                width={16}
-                depth={18}
-                segments={12}
-                color="#261914"
+            {/* Estalactitas de caverna colgando de la bóveda */}
+            <InstancedStalactites
+                items={[
+                    { position: [-7.5, 7.0, 3.0], scale: 1.1 },
+                    { position: [7.8, 7.0, 2.5], scale: 0.95 },
+                    { position: [-6.8, 7.0, -3.5], scale: 1.25 },
+                    { position: [7.2, 7.0, -4.0], scale: 1.15 },
+                    { position: [-8.0, 7.0, -9.5], scale: 1.05 },
+                    { position: [7.6, 7.0, -10.0], scale: 1.25 },
+                ]}
             />
+
+            {/* Cenizas flotantes en la galería */}
             <Sparkles
-                count={140}
-                scale={[18, 6.5, 28]}
-                position={[0, 3.0, -5]}
+                count={24}
+                scale={[16, 6, 24]}
+                position={[0, 3.0, -4]}
                 size={2.2}
-                speed={0.4}
+                speed={0.3}
                 color="#fb923c"
             />
 
             {/* Gran portal enano al fondo fundiéndose en la niebla */}
             <Suspense fallback={null}>
-                <StoneArch position={[0, 0, -21]} scale={2.4} rotation={[0, 0, 0]} />
+                <StoneArch position={[0, 0, -20]} scale={2.4} rotation={[0, 0, 0]} />
             </Suspense>
-            <pointLight position={[0, 3.2, -23]} color="#ea580c" intensity={4.0} distance={18} decay={2} />
 
             <MoriaCurvedPath />
             <CurvedMagmaFissure />
 
-            {/* Luces ambientales generales de la caverna */}
-            <pointLight position={[0, 7, -2]} color="#fb923c" intensity={6.5} distance={30} decay={2} />
-            <pointLight position={[0, 6, -10]} color="#f97316" intensity={6.0} distance={28} decay={2} />
-            <pointLight position={[0, 3, 5]} color="#fdba74" intensity={5.0} distance={22} decay={2} />
+            {/* Luz cálida ambiental superior de la bóveda */}
+            <pointLight position={[0, 6.2, -4]} color="#fb923c" intensity={9.0} distance={34} decay={2} />
 
-            {/* Portal de entrada */}
+            {/* COLUMNAS ENANAS INSTANCIADAS + ANTORCHAS LIGERAS */}
+            <InstancedGLB path="/models/dwarf_pillar.glb" instances={MORIA_COLUMNS} />
+            <ColumnTorch position={[-4.2, 2.6, 5.5]} />
+            <ColumnTorch position={[-4.1, 2.6, -0.5]} />
+            <ColumnTorch position={[-4.3, 2.6, -6.5]} />
+            <ColumnTorch position={[-4.1, 2.6, -12.5]} />
+            <ColumnTorch position={[4.2, 2.6, 5.5]} rotation={[0, Math.PI, 0]} />
+            <ColumnTorch position={[4.3, 2.6, -0.5]} rotation={[0, Math.PI, 0]} />
+            <ColumnTorch position={[4.0, 2.6, -6.5]} rotation={[0, Math.PI, 0]} />
+            <ColumnTorch position={[4.2, 2.6, -12.5]} rotation={[0, Math.PI, 0]} />
+
             <Suspense fallback={null}>
-                <StoneArch position={[0, 0, 9]} scale={1.4} rotation={[0, 0, 0]} />
-            </Suspense>
-
-            {/* COLUMNAS ENANAS */}
-            <Suspense fallback={null}>
-                {/* Lado Izquierdo */}
-                <DwarfColumn position={[-5.2, 0, 6.2]} scale={1.15} rotation={[0, 0.1, 0]} />
-                <ColumnTorch position={[-4.3, 2.6, 6.2]} color="#f97316" />
-
-                <DwarfColumn position={[-4.9, 0, 0.8]} scale={1.2} rotation={[0, -0.15, 0]} />
-                <ColumnTorch position={[-4.0, 2.6, 0.8]} color="#ea580c" />
-
-                <DwarfColumn position={[-5.4, 0, -4.8]} scale={1.1} rotation={[0, 0.25, 0]} />
-                <ColumnTorch position={[-4.5, 2.6, -4.8]} color="#ea580c" />
-
-                <DwarfColumn position={[-5.0, 0, -10.5]} scale={1.25} rotation={[0, -0.05, 0]} />
-                <ColumnTorch position={[-4.1, 2.6, -10.5]} color="#f97316" />
-
-                <DwarfColumn position={[-5.3, 0, -16.2]} scale={1.18} rotation={[0, 0.12, 0]} />
-                <ColumnTorch position={[-4.4, 2.6, -16.2]} color="#ea580c" />
-
-                {/* Lado Derecho */}
-                <DwarfColumn position={[5.1, 0, 5.8]} scale={1.2} rotation={[0, -0.2, 0]} />
-                <ColumnTorch position={[4.3, 2.6, 5.8]} rotation={[0, Math.PI, 0]} color="#f97316" />
-
-                <DwarfColumn position={[5.4, 0, 0.2]} scale={1.15} rotation={[0, 0.1, 0]} />
-                <ColumnTorch position={[4.5, 2.6, 0.2]} rotation={[0, Math.PI, 0]} color="#ea580c" />
-
-                <DwarfColumn position={[4.8, 0, -5.3]} scale={1.25} rotation={[0, -0.1, 0]} />
-                <ColumnTorch position={[3.9, 2.6, -5.3]} rotation={[0, Math.PI, 0]} color="#ea580c" />
-
-                <DwarfColumn position={[5.3, 0, -10.9]} scale={1.12} rotation={[0, 0.2, 0]} />
-                <ColumnTorch position={[4.4, 2.6, -10.9]} rotation={[0, Math.PI, 0]} color="#f97316" />
-
-                <DwarfColumn position={[4.9, 0, -15.8]} scale={1.22} rotation={[0, -0.15, 0]} />
-                <ColumnTorch position={[4.0, 2.6, -15.8]} rotation={[0, Math.PI, 0]} color="#ea580c" />
-
                 <AnvilModel
                     position={[-3, 0.5, 1.4]}
                     scale={0.8}
                     rotation={[0.9, 2.3, -Math.PI / 4]}
                 />
-            </Suspense>
-
-            {/* Rocas del entorno */}
-            <Suspense fallback={null}>
-                <Rock1 position={[-2.4, 0, 7.5]} scale={0.9} rotation={[0.4, 0.2, 0]} />
-                <Rock2 position={[2.8, 0, -1.5]} scale={1.0} rotation={[-0.2, 1.1, 0.3]} />
-                <Rock1 position={[-2.8, 0, -9.2]} scale={1.1} rotation={[0, 1.8, 0]} />
-                <Rock2 position={[2.6, 0, -14.5]} scale={0.9} rotation={[0.5, -0.4, 0]} />
             </Suspense>
         </group>
     );

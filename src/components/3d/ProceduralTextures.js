@@ -4,7 +4,7 @@ import * as THREE from 'three';
  * Genera texturas procedurales (color, bump, roughness) para el suelo de piedra enana de Moria.
  */
 export function createStoneTileTextures(repeatX = 10, repeatY = 12) {
-    const size = 512;
+    const size = 256;
     const colorCanvas = document.createElement('canvas');
     const bumpCanvas = document.createElement('canvas');
     colorCanvas.width = bumpCanvas.width = size;
@@ -77,7 +77,7 @@ export function createStoneTileTextures(repeatX = 10, repeatY = 12) {
  * Genera texturas procedurales de mármol/granito oscuro con vetas sutiles para Erebor.
  */
 export function createMarbleTextures(repeatX = 8, repeatY = 10) {
-    const size = 512;
+    const size = 256;
     const colorCanvas = document.createElement('canvas');
     const bumpCanvas = document.createElement('canvas');
     colorCanvas.width = bumpCanvas.width = size;
@@ -149,7 +149,7 @@ export function createMarbleTextures(repeatX = 8, repeatY = 10) {
  * Genera textura orgánica de magma con corteza volcánica oscura y vetas incandescentes.
  */
 export function createLavaTexture() {
-    const size = 512;
+    const size = 256;
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
@@ -213,7 +213,7 @@ export function createLavaTexture() {
  * Genera texturas procedurales de pasto orgánico con musgo y relieve para La Comarca.
  */
 export function createShireGrassTextures(repeatX = 14, repeatY = 14) {
-    const size = 512;
+    const size = 256;
     const colorCanvas = document.createElement('canvas');
     const bumpCanvas = document.createElement('canvas');
     colorCanvas.width = bumpCanvas.width = size;
@@ -281,7 +281,7 @@ export function createShireGrassTextures(repeatX = 14, repeatY = 14) {
  * Genera texturas de sendero de tierra apisonada con piedritas para La Comarca.
  */
 export function createDirtPathTexture() {
-    const size = 512;
+    const size = 256;
     const colorCanvas = document.createElement('canvas');
     const bumpCanvas = document.createElement('canvas');
     colorCanvas.width = bumpCanvas.width = size;
@@ -334,7 +334,7 @@ export function createDirtPathTexture() {
  * Genera texturas de suelo de bosque profundo con musgo oscuro, hojas y relieve.
  */
 export function createForestFloorTextures(repeatX = 12, repeatY = 12) {
-    const size = 512;
+    const size = 256;
     const colorCanvas = document.createElement('canvas');
     const bumpCanvas = document.createElement('canvas');
     colorCanvas.width = bumpCanvas.width = size;

@@ -1,21 +1,20 @@
-import React, { Component, Suspense, useMemo } from 'react';
+import React, { Component, Suspense, useMemo, useRef, useEffect } from 'react';
+import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
 import { useGLTF, Clone } from '@react-three/drei';
-
-
 
 // 🛡️ Error Boundary especializado para activos 3D
 export class ModelErrorBoundary extends Component {
     state = { hasError: false };
 
     static getDerivedStateFromError(error) {
-        // No capturar las Promesas internas de Suspense
         if (error && (typeof error.then === 'function' || error instanceof Promise)) {
             return { hasError: false };
         }
         return { hasError: true };
     }
 
-    componentDidCatch(error, info) {
+    componentDidCatch(error) {
         if (error && (typeof error.then === 'function' || error instanceof Promise)) return;
         console.warn(`[ModelErrorBoundary] Falló carga (${this.props.path}):`, error);
     }
@@ -28,28 +27,118 @@ export class ModelErrorBoundary extends Component {
     }
 }
 
-// 📦 SafeModel: Wrapper de clonación óptima para reutilizar geometrías
-export function SafeModel({ path, ...props }) {
+// 📦 SafeModel: Wrapper de clonación óptima para reutilizar geometrías individuales
+export function SafeModel({ path, castShadow = false, receiveShadow = false, ...props }) {
     const { scene } = useGLTF(path);
-    return <Clone object={scene} castShadow receiveShadow {...props} />;
+    return <Clone object={scene} castShadow={castShadow} receiveShadow={receiveShadow} {...props} />;
 }
 
-// 🔥 Fuego 3D (fire.glb) - FALTABA ESTE EXPORT EN EL CÓDIGO ORIGINAL
-export function FireModel(props) {
-    return (
-        <ModelErrorBoundary
-            path="/models/fire.glb"
-            fallback={
-                <mesh position={props.position} scale={props.scale || 1}>
-                    <coneGeometry args={[0.3, 0.8, 6]} />
-                    <meshBasicMaterial color="#ff5500" />
-                </mesh>
+/**
+ * 🚀 Instanciador GPU real de cualquier archivo .glb (conserva 100% la geometría y texturas originales
+ * dibujando decenas de copias en 1 draw call por sub-malla en vez de decenas de <Clone>).
+ */
+function InstancedGLBInternal({ path, instances = [] }) {
+    const { scene } = useGLTF(path);
+    const meshRefs = useRef([]);
+
+    const parts = useMemo(() => {
+        const extracted = [];
+        scene.updateMatrixWorld(true);
+        scene.traverse((child) => {
+            if (child.isMesh && child.geometry) {
+                extracted.push({
+                    geometry: child.geometry,
+                    material: child.material,
+                    localMatrix: child.matrixWorld.clone()
+                });
             }
-        >
+        });
+        return extracted;
+    }, [scene]);
+
+    useEffect(() => {
+        if (!parts.length || !instances.length) return;
+        const dummy = new THREE.Object3D();
+        const finalMat = new THREE.Matrix4();
+
+        parts.forEach((part, pIdx) => {
+            const iMesh = meshRefs.current[pIdx];
+            if (!iMesh) return;
+
+            instances.forEach((inst, idx) => {
+                const [x, y, z] = inst.position || [0, 0, 0];
+                const rot = inst.rotation || [0, (idx * 1.37) % (Math.PI * 2), 0];
+                const s = inst.scale ?? 1;
+
+                dummy.position.set(x, y, z);
+                dummy.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0);
+                if (Array.isArray(s)) {
+                    dummy.scale.set(s[0], s[1], s[2]);
+                } else {
+                    dummy.scale.setScalar(s);
+                }
+                dummy.updateMatrix();
+
+                finalMat.multiplyMatrices(dummy.matrix, part.localMatrix);
+                iMesh.setMatrixAt(idx, finalMat);
+            });
+
+            iMesh.instanceMatrix.needsUpdate = true;
+        });
+    }, [parts, instances]);
+
+    if (!instances.length || !parts.length) return null;
+
+    return (
+        <group>
+            {parts.map((part, idx) => (
+                <instancedMesh
+                    key={idx}
+                    ref={(el) => { meshRefs.current[idx] = el; }}
+                    args={[part.geometry, part.material, instances.length]}
+                    frustumCulled={false}
+                />
+            ))}
+        </group>
+    );
+}
+
+export function InstancedGLB({ path, instances = [] }) {
+    if (!instances.length) return null;
+    return (
+        <ModelErrorBoundary path={path} fallback={null}>
             <Suspense fallback={null}>
-                <SafeModel path="/models/fire.glb" {...props} />
+                <InstancedGLBInternal path={path} instances={instances} />
             </Suspense>
         </ModelErrorBoundary>
+    );
+}
+
+// 🔥 Fuego estilizado ultra-ligero (2 mallas emisivas animadas en vez de 17 sub-mallas de fire.glb)
+export function FireModel({ position = [0, 0, 0], scale = 1 }) {
+    const outerRef = useRef();
+    const offset = useMemo(() => (position[0] * 3.1 + position[2] * 1.7), [position]);
+
+    useFrame((state) => {
+        if (!outerRef.current) return;
+        const t = state.clock.elapsedTime * 7.5 + offset;
+        outerRef.current.scale.y = 1.0 + Math.sin(t) * 0.14;
+        outerRef.current.rotation.y = Math.sin(t * 0.6) * 0.25;
+    });
+
+    return (
+        <group position={position} scale={scale}>
+            <group ref={outerRef}>
+                <mesh position={[0, 0.28, 0]}>
+                    <coneGeometry args={[0.24, 0.68, 5]} />
+                    <meshBasicMaterial color="#ff5a00" transparent opacity={0.88} />
+                </mesh>
+                <mesh position={[0, 0.22, 0]} rotation={[0, Math.PI / 5, 0]}>
+                    <coneGeometry args={[0.14, 0.48, 5]} />
+                    <meshBasicMaterial color="#fef08a" />
+                </mesh>
+            </group>
+        </group>
     );
 }
 

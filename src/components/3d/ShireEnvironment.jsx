@@ -1,20 +1,22 @@
-import React, { useRef, Suspense, useMemo, memo } from 'react';
+import React, { useRef, Suspense, useMemo, useEffect, memo } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { useScroll, Sparkles, Cloud } from '@react-three/drei';
+import { Sparkles } from '@react-three/drei';
+import { scrollStore } from './scrollStore';
 import { createShireGrassTextures, createDirtPathTexture } from './ProceduralTextures';
 import {
-    PineTree,
-    Rock1,
-    Rock2,
-    StonePath,
-    GrassPatch,
-    GrassTuft,
+    InstancedGLB,
     CartModel,
     SignpostModel,
     LanternPost,
-    FenceModel
+    WoodenBridge
 } from './Models';
+import {
+    InstancedRocks,
+    InstancedStonePath,
+    InstancedForestFerns,
+    ProceduralMossyStump
+} from './ProceduralAssets';
 
 const SKY_VERTEX_SHADER = /* glsl */ `
     varying vec3 vWorldDir;
@@ -27,23 +29,47 @@ const SKY_VERTEX_SHADER = /* glsl */ `
 
 const SKY_FRAGMENT_SHADER = /* glsl */ `
     varying vec3 vWorldDir;
+
+    float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    }
+    float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+            mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+        );
+    }
+
     void main() {
         vec3 dir = normalize(vWorldDir);
         float h = clamp(dir.y, -0.1, 1.0);
 
-        // Degradado de tarde dorada (Golden Hour)
-        vec3 horizonGlow = vec3(0.98, 0.72, 0.44);
-        vec3 midSky      = vec3(0.55, 0.68, 0.85);
-        vec3 zenithSky   = vec3(0.24, 0.46, 0.76);
+        // Degradado atmosférico de tarde dorada (Golden Hour realista)
+        vec3 horizonGlow = vec3(0.99, 0.70, 0.42);
+        vec3 warmMid     = vec3(0.76, 0.68, 0.76);
+        vec3 zenithSky   = vec3(0.20, 0.42, 0.74);
 
-        vec3 col = mix(horizonGlow, midSky, smoothstep(0.0, 0.28, h));
-        col = mix(col, zenithSky, smoothstep(0.26, 0.82, h));
+        vec3 col = mix(horizonGlow, warmMid, smoothstep(0.0, 0.24, h));
+        col = mix(col, zenithSky, smoothstep(0.22, 0.80, h));
 
-        // Sol bajo de tarde al fondo del valle
+        // Estratos suaves de nubes altas iluminadas por el sol poniente (0 costo de mallas extra)
+        if (h > 0.02 && h < 0.55) {
+            vec2 cloudUv = dir.xz / (h + 0.14) * 1.4;
+            float n = noise(cloudUv) * 0.65 + noise(cloudUv * 2.3 + 4.1) * 0.35;
+            float cloudMask = smoothstep(0.50, 0.78, n) * smoothstep(0.02, 0.14, h) * (1.0 - smoothstep(0.34, 0.55, h));
+            vec3 cloudLit = mix(vec3(0.96, 0.76, 0.62), vec3(1.05, 0.90, 0.72), smoothstep(0.5, 0.8, n));
+            col = mix(col, cloudLit, cloudMask * 0.55);
+        }
+
+        // Disco solar y dispersión Mie cálida al fondo del valle
         vec3 sunDir = normalize(vec3(0.18, 0.21, -0.96));
         float sunDot = max(dot(dir, sunDir), 0.0);
-        col += vec3(1.0, 0.75, 0.35) * pow(sunDot, 12.0) * 0.45;
-        col += vec3(1.4, 1.15, 0.75) * pow(sunDot, 180.0) * 1.1;
+        col += vec3(1.0, 0.68, 0.30) * pow(sunDot, 8.0) * 0.48;
+        col += vec3(1.45, 1.18, 0.78) * pow(sunDot, 190.0) * 1.15;
 
         gl_FragColor = vec4(col, 1.0);
     }
@@ -53,7 +79,7 @@ const SKY_FRAGMENT_SHADER = /* glsl */ `
 function GoldenAfternoonSky() {
     return (
         <mesh renderOrder={-120}>
-            <sphereGeometry args={[125, 32, 24]} />
+            <sphereGeometry args={[125, 16, 12]} />
             <shaderMaterial
                 vertexShader={SKY_VERTEX_SHADER}
                 fragmentShader={SKY_FRAGMENT_SHADER}
@@ -71,8 +97,8 @@ const DistantMountains = memo(function DistantMountains() {
     const mountainGeo = useMemo(() => {
         const width = 180;
         const depth = 64;
-        const segW = 110;
-        const segD = 40;
+        const segW = 64;
+        const segD = 24;
         const geo = new THREE.PlaneGeometry(width, depth, segW, segD);
         geo.rotateX(-Math.PI / 2);
 
@@ -105,9 +131,10 @@ const DistantMountains = memo(function DistantMountains() {
             return sum;
         };
 
-        const valleyColor = new THREE.Color('#2d4a26');
-        const rockColor   = new THREE.Color('#5a534c');
-        const snowColor   = new THREE.Color('#efe4d4');
+        // Perspectiva atmosférica realista: bruma cálida en la base -> roca alpina -> nieve dorada
+        const valleyColor = new THREE.Color('#7a6c5d');
+        const rockColor   = new THREE.Color('#575052');
+        const snowColor   = new THREE.Color('#fff0db');
         const tmpColor    = new THREE.Color();
 
         for (let i = 0; i < pos.count; i++) {
@@ -167,7 +194,7 @@ export function CurvedPath() {
             new THREE.Vector3(5.6, 0.012, -46.0)
         ]);
 
-        const segments = 160;
+        const segments = 80;
         const positions = [];
         const uvs = [];
         const indices = [];
@@ -219,74 +246,144 @@ export function CurvedPath() {
     );
 }
 
-// 🌾 VEGETACIÓN OPTIMIZADA Y MEMOIZADA (60 FPS Garantes)
-const DenseVegetation = memo(function DenseVegetation() {
-    const vegetationItems = useMemo(() => {
-        const items = [];
-        let seed = 42;
-        const random = () => {
-            const x = Math.sin(seed++) * 10000;
-            return x - Math.floor(x);
-        };
+// Piedras del camino alineadas exactamente con los puntos de CurvedPath
+const SHIRE_STONES = [
+    { position: [0.0, 0.02, 5.0], scale: 0.95, rotation: [0, 0.08, 0] },
+    { position: [0.02, 0.02, 2.8], scale: 0.95, rotation: [0, -0.12, 0] },
+    { position: [0.1, 0.02, 0.6], scale: 0.92, rotation: [0, 0.16, 0] },
+    { position: [0.45, 0.02, -1.6], scale: 0.86, rotation: [0, -0.1, 0] },
+    { position: [0.95, 0.02, -3.8], scale: 0.80, rotation: [0, 0.22, 0] },
+    { position: [1.68, 0.02, -6.2], scale: 0.72, rotation: [0, -0.18, 0] },
+    { position: [3.2, 0.02, -12.0], scale: 0.56, rotation: [0, -0.15, 0] },
+    { position: [3.85, 0.02, -15.5], scale: 0.48, rotation: [0, 0.18, 0] },
+    { position: [4.35, 0.02, -19.0], scale: 0.40, rotation: [0, -0.1, 0] },
+];
 
-        const getPathXAtZ = (z) => {
-            if (z > 5) return 0;
-            if (z > -1.6) return 0.1 * (5 - z) / 6.6;
-            if (z > -8.2) return 0.5 + (1.2 * (-1.6 - z) / 6.6);
-            if (z > -20) return 3.0 + (2.5 * (-8.2 - z) / 11.8);
-            return 5.5 + (1.5 * (-20 - z) / 15);
-        };
+const SHIRE_ROCKS = [
+    { position: [-2.85, 0, 3.8], scale: 0.6, rotation: [0, 0.4, 0] },
+    { position: [2.85, 0, 2.8], scale: 0.7, rotation: [0, -1.1, 0] },
+    { position: [3.9, 0, 4.4], scale: 0.85, rotation: [0, 0.8, 0] },
+    { position: [-3.4, 0, -3.2], scale: 0.95, rotation: [0, 2.2, 0] },
+    { position: [4.1, 0, -2.4], scale: 0.8, rotation: [0, 0.8, 0] },
+    { position: [-5.2, 0, -7.8], scale: 1.2, rotation: [0, 1.1, 0] },
+    { position: [6.2, 0, -11.5], scale: 1.35, rotation: [0, 0.5, 0] },
+];
 
-        // 50 elementos cerca del claro principal (sin pastos gigantes flotando en la bruma lejana)
-        for (let i = 0; i < 50; i++) {
-            const x = (random() - 0.5) * 22;
-            const z = -10.5 + random() * 22.5; // entre z=-10.5 y z=+12
+const SHIRE_FERNS = [
+    { position: [-2.55, -0.02, 4.8], scale: 0.9 },
+    { position: [2.55, -0.02, 3.5], scale: 0.85 },
+    { position: [-3.1, -0.02, 0.3], scale: 1.0 },
+    { position: [3.3, -0.02, -0.9], scale: 0.95 },
+    { position: [-3.8, -0.02, -4.4], scale: 1.05 },
+    { position: [4.5, -0.02, -4.8], scale: 1.0 },
+];
 
-            const pathX = getPathXAtZ(z);
-            const distToPath = Math.abs(x - pathX);
+// Tus pinos originales (.glb) instanciados en GPU bien distribuidos flanqueando el valle
+const SHIRE_PINES = [
+    { position: [-5.2, 0, 9.0], scale: 1.25 },
+    { position: [-7.2, 0, 7.2], scale: 1.45 },
+    { position: [-5.0, 0, 5.4], scale: 1.1 },
+    { position: [-6.4, 0, 3.0], scale: 1.3 },
+    { position: [-6.8, 0, -0.2], scale: 1.25 },
+    { position: [-8.4, 0, 1.2], scale: 1.45 },
+    { position: [-6.6, 0, -4.2], scale: 1.3 },
+    { position: [-9.2, 0, -3.2], scale: 1.6 },
+    { position: [-7.8, 0, -8.5], scale: 1.7 },
+    { position: [-5.4, 0, -10.5], scale: 1.45 },
+    { position: [5.4, 0, 9.0], scale: 1.3 },
+    { position: [4.9, 0, 5.4], scale: 1.1, rotation: [0, 0.4, 0] },
+    { position: [6.4, 0, 3.0], scale: 1.3, rotation: [0, -0.6, 0] },
+    { position: [5.6, 0, 0.2], scale: 1.15 },
+    { position: [8.0, 0, 1.5], scale: 1.5, rotation: [0, 0.8, 0] },
+    { position: [6.8, 0, -4.5], scale: 1.3 },
+    { position: [9.4, 0, -3.5], scale: 1.6 },
+    { position: [8.4, 0, -8.5], scale: 1.7 },
+    { position: [6.0, 0, -10.5], scale: 1.45 },
+];
 
-            if (distToPath > 1.75) {
-                const type = random() > 0.35 ? 'patch' : 'tuft';
-                const scale = type === 'tuft' ? 0.42 + random() * 0.35 : 0.65 + random() * 0.45;
-                const rotation = random() * Math.PI * 2;
-                items.push({ id: i, type, x, z, scale, rotation });
+// Cercas rústicas perfectamente alineadas siguiendo la curvatura del sendero
+const SHIRE_FENCES = [
+    { position: [-1.85, 0, 5.0], scale: 0.9, rotation: [0, 1.56, 0] },
+    { position: [-1.85, 0, 3.2], scale: 0.9, rotation: [0, 1.55, 0] },
+    { position: [-1.8, 0, 1.4], scale: 0.9, rotation: [0, 1.50, 0] },
+    { position: [1.85, 0, 4.4], scale: 0.9, rotation: [0, -1.56, 0] },
+    { position: [1.88, 0, 2.6], scale: 0.9, rotation: [0, -1.54, 0] },
+    { position: [2.25, 0, -1.6], scale: 0.9, rotation: [0, 1.36, 0] },
+    { position: [2.72, 0, -3.4], scale: 0.9, rotation: [0, 1.32, 0] },
+];
+
+const SHIRE_GRASS_PATCHES = [
+    { position: [-2.25, 0, 4.4], scale: 1.1, rotation: [0, 0.4, 0] },
+    { position: [2.25, 0, 3.8], scale: 1.15, rotation: [0, -0.7, 0] },
+    { position: [-2.2, 0, 2.0], scale: 1.15, rotation: [0, 1.1, 0] },
+    { position: [2.35, 0, 1.2], scale: 1.1, rotation: [0, -1.3, 0] },
+    { position: [-2.5, 0, -2.2], scale: 1.2, rotation: [0, 0.8, 0] },
+    { position: [3.1, 0, -2.8], scale: 1.2, rotation: [0, -0.4, 0] },
+];
+
+// 💧 Arroyo cristalino que cruza el valle exactamente bajo el puente de madera
+function ShireBrookStream() {
+    const streamGeo = useMemo(() => {
+        const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-22, 0.018, -11.0),
+            new THREE.Vector3(-8, 0.018, -9.0),
+            new THREE.Vector3(2.38, 0.018, -8.8),
+            new THREE.Vector3(11, 0.018, -9.2),
+            new THREE.Vector3(24, 0.018, -11.5),
+        ]);
+        const segments = 54;
+        const positions = [];
+        const indices = [];
+        const up = new THREE.Vector3(0, 1, 0);
+        for (let i = 0; i <= segments; i++) {
+            const t = i / segments;
+            const pt = curve.getPointAt(t);
+            const tangent = curve.getTangentAt(t).normalize();
+            const side = new THREE.Vector3().crossVectors(tangent, up).normalize();
+            const halfW = 0.95 + Math.sin(t * Math.PI * 3) * 0.12;
+            const l = pt.clone().addScaledVector(side, -halfW);
+            const r = pt.clone().addScaledVector(side, halfW);
+            positions.push(l.x, pt.y, l.z, r.x, pt.y, r.z);
+            if (i < segments) {
+                const b = i * 2;
+                indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
             }
         }
-        return items;
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
     }, []);
 
+    useEffect(() => () => streamGeo.dispose(), [streamGeo]);
+
     return (
-        <Suspense fallback={null}>
-            {vegetationItems.map((item) =>
-                item.type === 'patch' ? (
-                    <GrassPatch
-                        key={item.id}
-                        position={[item.x, -0.02, item.z]}
-                        scale={item.scale}
-                        rotation={[0, item.rotation, 0]}
-                    />
-                ) : (
-                    <GrassTuft
-                        key={item.id}
-                        position={[item.x, -0.02, item.z]}
-                        scale={item.scale}
-                        rotation={[0, item.rotation, 0]}
-                    />
-                )
-            )}
-        </Suspense>
+        <mesh geometry={streamGeo} receiveShadow>
+            <meshStandardMaterial
+                color="#2c6e8a"
+                roughness={0.14}
+                metalness={0.75}
+                envMapIntensity={1.6}
+            />
+        </mesh>
     );
-});
+}
 
 export function ShireEnvironment() {
-    const scroll = useScroll();
     const groupRef = useRef();
     const grassTextures = useMemo(() => createShireGrassTextures(16, 16), []);
 
+    useEffect(() => {
+        return () => {
+            grassTextures.map?.dispose();
+            grassTextures.bumpMap?.dispose();
+        };
+    }, [grassTextures]);
+
     useFrame(() => {
-        if (!scroll) return;
-        // La comarca es exclusivamente visible hasta el corte negro (~0.350)
-        const isNearShire = scroll.offset < 0.350;
+        const p = scrollStore.progress;
+        const isNearShire = p >= 0.003 && p < 0.350;
         if (groupRef.current) {
             groupRef.current.visible = isNearShire;
         }
@@ -304,7 +401,7 @@ export function ShireEnvironment() {
                 position={[0, -0.02, 0]}
                 receiveShadow
             >
-                <circleGeometry args={[55, 64]} />
+                <circleGeometry args={[55, 36]} />
                 <meshStandardMaterial
                     map={grassTextures.map}
                     bumpMap={grassTextures.bumpMap}
@@ -323,113 +420,49 @@ export function ShireEnvironment() {
                 <meshStandardMaterial map={grassTextures.map} roughness={0.95} />
             </mesh>
 
-            {/* ✨ Polen dorado flotando en la luz de la tarde y nubes altas */}
+            {/* ✨ Polen dorado flotando en la luz de la tarde */}
             <Sparkles
-                count={90}
-                scale={[24, 7, 24]}
+                count={24}
+                scale={[20, 6, 20]}
                 position={[0, 2.8, -2]}
                 size={2.2}
-                speed={0.25}
+                speed={0.2}
                 color="#fef08a"
             />
-            <Cloud
-                position={[-14, 13, -38]}
-                opacity={0.34}
-                speed={0.08}
-                width={26}
-                depth={8}
-                segments={12}
-                color="#ffebd2"
-            />
-            <Cloud
-                position={[16, 15, -42]}
-                opacity={0.3}
-                speed={0.07}
-                width={28}
-                depth={8}
-                segments={12}
-                color="#ffe0b5"
-            />
 
-            {/* 🐍 CAMINO CONTINUO */}
+            {/* 🐍 CAMINO CONTINUO Y ARROYO DEL VALLE */}
             <CurvedPath />
+            <ShireBrookStream />
 
-            {/* 🌾 MANTO DE VEGETACIÓN OPTIMIZADO */}
-            <DenseVegetation />
+            {/* MOSAICOS DE PIEDRAS INSTANCIADOS ALINEADOS AL SENDERO */}
+            <InstancedStonePath stones={SHIRE_STONES} color="#78716c" />
 
-            {/* MOSAICOS DE PIEDRAS (Reduciéndose suavemente con la perspectiva del sendero) */}
+            {/* ELEMENTOS PRINCIPALES DE HOBBITON BIEN ALINEADOS */}
             <Suspense fallback={null}>
-                <StonePath position={[0, 0.02, 5.0]} scale={0.95} rotation={[0, 0.1, 0]} />
-                <StonePath position={[0, 0.02, 2.8]} scale={0.95} rotation={[0, -0.15, 0]} />
-                <StonePath position={[0.05, 0.02, 0.6]} scale={0.92} rotation={[0, 0.2, 0]} />
-                <StonePath position={[0.45, 0.02, -1.6]} scale={0.86} rotation={[0, -0.1, 0]} />
-                <StonePath position={[1.05, 0.02, -3.8]} scale={0.80} rotation={[0, 0.25, 0]} />
-                <StonePath position={[1.8, 0.02, -6.2]} scale={0.72} rotation={[0, -0.2, 0]} />
-                <StonePath position={[2.6, 0.02, -8.8]} scale={0.64} rotation={[0, 0.3, 0]} />
-                <StonePath position={[3.2, 0.02, -11.6]} scale={0.56} rotation={[0, -0.15, 0]} />
-                <StonePath position={[3.8, 0.02, -14.8]} scale={0.48} rotation={[0, 0.2, 0]} />
-                <StonePath position={[4.3, 0.02, -18.5]} scale={0.40} rotation={[0, -0.1, 0]} />
+                <LanternPost position={[2.25, 0, 1.5]} scale={0.85} rotation={[0, -0.55, 0]} />
+                <LanternPost position={[-1.35, 0, -4.5]} scale={0.82} rotation={[0, 0.72, 0]} />
+                <pointLight position={[2.25, 1.9, 1.5]} color="#fde047" intensity={2.6} distance={10} decay={2} />
+
+                <SignpostModel position={[-2.15, 0, 0.2]} scale={0.84} rotation={[0, 0.55, 0]} />
+
+                {/* Carreta hobbit más grande y protagonista junto al sendero */}
+                <CartModel position={[-4.2, 0, -1.3]} scale={4.2} rotation={[0, 0.35, 0]} />
+
+                {/* Puente de madera centrado y alineado exactamente con la tangente del camino sobre el arroyo */}
+                <WoodenBridge position={[2.38, 0.05, -8.8]} scale={0.96} rotation={[0, -0.24, 0]} />
             </Suspense>
 
-            {/* ELEMENTOS PRINCIPALES */}
-            <Suspense fallback={null}>
-                <LanternPost position={[2.8, 0, 1.8]} scale={0.85} rotation={[0, -0.6, 0]} />
-                <pointLight position={[2.8, 1.9, 1.8]} color="#fde047" intensity={2.5} distance={10} decay={2} />
+            {/* CERCAS RÚSTICAS Y PARCHES DE PASTO (.glb) INSTANCIADOS EN GPU */}
+            <InstancedGLB path="/models/fence.glb" instances={SHIRE_FENCES} />
+            <InstancedGLB path="/models/grass_patch.glb" instances={SHIRE_GRASS_PATCHES} />
 
-                <SignpostModel position={[-2.8, 0, 1.0]} scale={0.8} rotation={[0, 0.5, 0]} />
-                <CartModel position={[-4.5, 0, -1.5]} scale={2.5} rotation={[0, 0.3, 0]} />
+            {/* ROCAS, HELECHOS Y TOCÓN PROCEDURAL */}
+            <InstancedRocks rocks={SHIRE_ROCKS} color="#57534e" />
+            <InstancedForestFerns ferns={SHIRE_FERNS} color="#2c5e2e" />
+            <ProceduralMossyStump position={[-3.3, 0, 5.4]} scale={0.9} rotation={[0, 0.4, 0]} />
 
-                {/* Cercas rústicas de Hobbiton y segundo farol en el sendero */}
-                <FenceModel position={[-2.3, 0, 4.2]} scale={0.9} rotation={[0, 1.48, 0]} />
-                <FenceModel position={[-2.2, 0, 2.4]} scale={0.9} rotation={[0, 1.55, 0]} />
-                <FenceModel position={[2.6, 0, -2.5]} scale={0.9} rotation={[0, 1.25, 0]} />
-                <LanternPost position={[4.1, 0, -6.5]} scale={0.85} rotation={[0, -0.9, 0]} />
-                <pointLight position={[4.1, 1.9, -6.5]} color="#fde047" intensity={2.0} distance={10} decay={2} />
-            </Suspense>
-
-            {/* ROCAS Y DETALLES DEL SUELO */}
-            <Suspense fallback={null}>
-                <Rock1 position={[-2.6, 0, 3.8]} scale={0.6} rotation={[0, 0.4, 0]} />
-                <Rock2 position={[2.5, 0, 2.6]} scale={0.7} rotation={[0, -1.1, 0]} />
-                <Rock1 position={[3.8, 0, 4.2]} scale={0.9} rotation={[0, 0.8, 0]} />
-                <Rock1 position={[-3.5, 0, -2.5]} scale={1.1} rotation={[0, 2.2, 0]} />
-                <Rock2 position={[3.8, 0, -2.2]} scale={0.8} rotation={[0, 0.8, 0]} />
-                <Rock1 position={[-5.2, 0, -8.0]} scale={1.3} rotation={[0, 1.1, 0]} />
-                <Rock2 position={[6.0, 0, -12.0]} scale={1.4} rotation={[0, 0.5, 0]} />
-            </Suspense>
-
-            {/* 🌲 BOSQUE DE PINOS */}
-            <Suspense fallback={null}>
-                {/* Lateral Izquierdo */}
-                <PineTree position={[-4.5, 0, 12.0]} scale={1.2} />
-                <PineTree position={[-7.0, 0, 9.0]} scale={1.5} />
-                <PineTree position={[-4.5, 0, 6.0]} scale={1.0} />
-                <PineTree position={[-6.0, 0, 3.5]} scale={1.3} />
-                <PineTree position={[-5.0, 0, 0.5]} scale={1.1} />
-                <PineTree position={[-7.5, 0, 1.0]} scale={1.4} />
-                <PineTree position={[-8.5, 0, 5.0]} scale={1.5} />
-                <PineTree position={[-6.5, 0, -4.0]} scale={1.2} />
-                <PineTree position={[-9.0, 0, -3.0]} scale={1.6} />
-                <PineTree position={[-8.0, 0, -8.0]} scale={1.7} />
-                <PineTree position={[-5.5, 0, -10.0]} scale={1.3} />
-                <PineTree position={[-11.0, 0, -6.0]} scale={1.8} />
-
-                {/* Lateral Derecho */}
-                <PineTree position={[5.5, 0, 11.0]} scale={1.3} />
-                <PineTree position={[7.5, 0, 8.5]} scale={1.4} />
-                <PineTree position={[4.5, 0, 5.5]} scale={1.1} rotation={[0, 0.4, 0]} />
-                <PineTree position={[6.2, 0, 3.0]} scale={1.3} rotation={[0, -0.6, 0]} />
-                <PineTree position={[5.2, 0, 0.2]} scale={1.05} />
-                <PineTree position={[7.8, 0, 1.5]} scale={1.5} rotation={[0, 0.8, 0]} />
-                <PineTree position={[9.0, 0, 4.5]} scale={1.6} />
-                <PineTree position={[6.8, 0, -4.5]} scale={1.25} />
-                <PineTree position={[9.5, 0, -3.5]} scale={1.65} />
-                <PineTree position={[8.5, 0, -8.5]} scale={1.7} />
-                <PineTree position={[6.0, 0, -11.0]} scale={1.35} />
-                {/* Apertura natural del valle hacia las montañas lejanas (sin conos tapando el centro) */}
-                <PineTree position={[-5.2, 0, -8.5]} scale={1.5} />
-                <PineTree position={[5.6, 0, -8.5]} scale={1.5} />
-            </Suspense>
+            {/* 🌲 BOSQUE DE PINOS ORIGINALES (.glb) INSTANCIADOS EN GPU */}
+            <InstancedGLB path="/models/pine_tree.glb" instances={SHIRE_PINES} />
         </group>
     );
 }

@@ -1,158 +1,247 @@
 import React, { useState, useEffect } from 'react';
 import { useScroll } from '@react-three/drei';
+import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'framer-motion';
 import mapBg from '../../assets/map-bg.png';
-import logoIb from '../../assets/logo-ib.png';
 
-export function MapIntro({ scrollProgress = 0 }) {
+const PINS = [
+    {
+        id: 'shire',
+        label: 'Punto de Partida',
+        name: 'La Comarca · Hobbiton',
+        desc: 'Presentación, perfil profesional y comienzo del viaje.',
+        color: '#f59e0b',
+        glow: 'rgba(245,158,11,0.55)',
+        left: '30%',
+        top: '50%',
+        pulse: true
+    },
+    {
+        id: 'forest',
+        label: 'Capítulo II',
+        name: 'El Bosque',
+        desc: 'Galería de proyectos full stack y desarrollos destacados.',
+        color: '#34d399',
+        glow: 'rgba(52,211,153,0.5)',
+        left: '54%',
+        top: '42%'
+    },
+    {
+        id: 'moria',
+        label: 'Capítulo III',
+        name: 'Minas de Moria',
+        desc: 'Forja de habilidades técnicas, stack y herramientas.',
+        color: '#f97316',
+        glow: 'rgba(249,115,22,0.5)',
+        left: '43%',
+        top: '63%'
+    },
+    {
+        id: 'erebor',
+        label: 'Capítulo IV',
+        name: 'Erebor',
+        desc: 'Salón del Trono, contacto directo y cierre de travesía.',
+        color: '#facc15',
+        glow: 'rgba(250,204,21,0.5)',
+        left: '72%',
+        top: '35%'
+    }
+];
+
+export const MapIntro = React.memo(function MapIntro({ scrollProgress = 0 }) {
     const scroll = useScroll();
-    const [mousePos, setMousePos] = useState({ x: 0.5, y: 0.5 });
+    const shouldReduceMotion = useReducedMotion();
     const [hoveredPin, setHoveredPin] = useState(null);
 
-    useEffect(() => {
-        const handleMove = (e) => {
-            setMousePos({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight });
-        };
-        document.addEventListener('mousemove', handleMove);
-        return () => document.removeEventListener('mousemove', handleMove);
-    }, []);
+    // Coordenadas en píxeles para mover la linterna 100% en GPU (translate3d, 0 repaints de CSS background)
+    const pointerPxX = useMotionValue(typeof window !== 'undefined' ? window.innerWidth * 0.5 : 600);
+    const pointerPxY = useMotionValue(typeof window !== 'undefined' ? window.innerHeight * 0.5 : 400);
+    const normX = useMotionValue(0.5);
+    const normY = useMotionValue(0.5);
 
-    // 🎯 ZOOM Y TRANSICIÓN (De 0.00 a 0.08)
+    const springConfig = { stiffness: 130, damping: 22, mass: 0.5 };
+    const smoothPxX = useSpring(pointerPxX, springConfig);
+    const smoothPxY = useSpring(pointerPxY, springConfig);
+    const smoothNormX = useSpring(normX, springConfig);
+    const smoothNormY = useSpring(normY, springConfig);
+
+    const parallaxX = useTransform(smoothNormX, (x) => (shouldReduceMotion ? 0 : (x - 0.5) * -16));
+    const parallaxY = useTransform(smoothNormY, (y) => (shouldReduceMotion ? 0 : (y - 0.5) * -10));
+    const lanternX = useTransform(smoothPxX, (x) => x - 340);
+    const lanternY = useTransform(smoothPxY, (y) => y - 340);
+
     const zoomProgress = Math.min(1, Math.max(0, scrollProgress / 0.08));
-    const mapScale = 1.0 + zoomProgress * 0.8;
     const mapOpacity = Math.max(0, 1 - zoomProgress);
+    const isVisible = mapOpacity > 0.005;
+
+    useEffect(() => {
+        if (shouldReduceMotion || !isVisible) return;
+        let vw = window.innerWidth || 1;
+        let vh = window.innerHeight || 1;
+
+        const handleResize = () => {
+            vw = window.innerWidth || 1;
+            vh = window.innerHeight || 1;
+        };
+        const handleMove = (e) => {
+            pointerPxX.set(e.clientX);
+            pointerPxY.set(e.clientY);
+            normX.set(e.clientX / vw);
+            normY.set(e.clientY / vh);
+        };
+
+        window.addEventListener('resize', handleResize, { passive: true });
+        window.addEventListener('pointermove', handleMove, { passive: true });
+        return () => {
+            window.removeEventListener('resize', handleResize);
+            window.removeEventListener('pointermove', handleMove);
+        };
+    }, [pointerPxX, pointerPxY, normX, normY, shouldReduceMotion, isVisible]);
+
+    if (!isVisible) return null;
+
+    const mapScale = shouldReduceMotion ? 1.0 : 1.0 + zoomProgress * 0.75;
     const uiOpacity = Math.max(0, 1 - zoomProgress * 3.5);
-
-    if (mapOpacity <= 0.005) return null;
-
-    const pins = [
-        {
-            id: 'shire',
-            label: 'Punto de Partida',
-            name: 'La Comarca · Hobbiton',
-            desc: 'Presentación, perfil profesional y comienzo del viaje.',
-            color: '#f59e0b',
-            glow: 'rgba(245,158,11,0.6)',
-            left: '30%',
-            top: '50%',
-            pulse: true
-        },
-        {
-            id: 'forest',
-            label: 'Capítulo II',
-            name: 'El Bosque',
-            desc: 'Galería de proyectos full stack y desarrollos destacados.',
-            color: '#34d399',
-            glow: 'rgba(52,211,153,0.5)',
-            left: '54%',
-            top: '42%'
-        },
-        {
-            id: 'moria',
-            label: 'Capítulo III',
-            name: 'Minas de Moria',
-            desc: 'Forja de habilidades técnicas, stack y herramientas.',
-            color: '#f97316',
-            glow: 'rgba(249,115,22,0.5)',
-            left: '43%',
-            top: '63%'
-        },
-        {
-            id: 'erebor',
-            label: 'Capítulo IV',
-            name: 'Erebor',
-            desc: 'Salón del Trono, contacto directo y cierre de travesía.',
-            color: '#facc15',
-            glow: 'rgba(250,204,21,0.5)',
-            left: '72%',
-            top: '35%'
-        }
-    ];
 
     return (
         <div
             className="absolute inset-0 z-50 overflow-hidden select-none pointer-events-none"
-            style={{ opacity: mapOpacity, willChange: 'opacity' }}
+            style={{ opacity: mapOpacity }}
         >
             <div
                 className="absolute inset-0 flex items-center justify-center pointer-events-none"
-                style={{ transformOrigin: '30% 50%', transform: `scale(${mapScale})`, willChange: 'transform' }}
+                style={{ transformOrigin: '30% 50%', transform: `scale3d(${mapScale}, ${mapScale}, 1)` }}
             >
-                <img
+                {/* Mapa dimensionado a 105vw/105vh y sin filter CSS en vivo (ahorra ~50% de fill-rate en GPU) */}
+                <motion.img
                     src={mapBg}
                     alt="Mapa de la Tierra Media"
-                    className="min-w-[140vw] min-h-[140vh] w-full h-full object-cover max-w-none transition-transform duration-75 ease-out"
+                    decoding="async"
+                    className="w-[106vw] h-[106vh] object-cover max-w-none"
                     style={{
-                        transform: `translate(${(mousePos.x - 0.5) * -14}px, ${(mousePos.y - 0.5) * -10}px)`,
-                        filter: 'sepia(0.25) contrast(1.15) brightness(0.95)',
+                        x: parallaxX,
+                        y: parallaxY,
                     }}
                     draggable={false}
                 />
 
-                {/* 🔥 EL EFECTO DE ILUMINACIÓN EN EL CURSOR REGRESA AQUÍ 🔥 */}
+                {/* Tinte cálido estático + viñeta oscura (0 repaints al mover el mouse) */}
                 <div
                     className="pointer-events-none absolute inset-0 z-10"
                     style={{
-                        background: `radial-gradient(circle 420px at ${mousePos.x * 100}% ${mousePos.y * 100}%, rgba(251,191,36,0.15), rgba(0,0,0,0.75) 80%)`
+                        background: 'radial-gradient(circle at 50% 50%, rgba(28,19,8,0.28) 0%, rgba(6,8,13,0.82) 100%)'
                     }}
                 />
 
-                <div className="absolute inset-0 shadow-[inset_0_0_120px_rgba(0,0,0,0.85)] z-10" />
+                {/* 🔥 Linterna acelerada 100% por GPU con translate3d (cero recalculo de background) */}
+                {!shouldReduceMotion && (
+                    <motion.div
+                        className="pointer-events-none fixed top-0 left-0 w-[680px] h-[680px] rounded-full z-10"
+                        style={{
+                            x: lanternX,
+                            y: lanternY,
+                            background: 'radial-gradient(circle, rgba(251,191,36,0.20) 0%, rgba(245,158,11,0.07) 42%, transparent 70%)',
+                            willChange: 'transform'
+                        }}
+                    />
+                )}
+
+                {/* Ruta punteada de la travesía entre los 4 capítulos */}
+                <svg
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute inset-0 w-full h-full z-15"
+                    style={{ opacity: uiOpacity * 0.65 }}
+                >
+                    <path
+                        d="M 30 50 Q 42 40 54 42 Q 51 54 43 63 Q 58 52 72 35"
+                        fill="none"
+                        stroke="#fbbf24"
+                        strokeWidth="0.22"
+                        strokeDasharray="0.9 0.9"
+                        strokeLinecap="round"
+                    />
+                </svg>
+
+                <div
+                    className="pointer-events-none absolute inset-x-0 top-20 md:top-22 z-20 flex flex-col items-center text-center px-4"
+                    style={{ opacity: uiOpacity }}
+                >
+                    <span className="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.28em] text-amber-300/90 mb-1 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                        Travesía Interactiva 3D · Tierra Media
+                    </span>
+                    <h2 className="font-cinzel text-xl md:text-3xl font-bold bg-gradient-to-b from-amber-50 via-amber-200 to-amber-500 bg-clip-text text-transparent drop-shadow-[0_4px_14px_rgba(0,0,0,0.95)]">
+                        Selecciona un Destino o Desliza para Viajar
+                    </h2>
+                </div>
 
                 <div className="absolute inset-0 w-full h-full pointer-events-none z-20" style={{ opacity: uiOpacity }}>
-                    {pins.map((pin) => (
-                        <div
-                            key={pin.id}
-                            className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group pointer-events-auto cursor-pointer"
-                            style={{ left: pin.left, top: pin.top }}
-                            onMouseEnter={() => setHoveredPin(pin.id)}
-                            onMouseLeave={() => setHoveredPin(null)}
-                            onClick={() => {
-                                const targetPages = { shire: 1, forest: 3, moria: 5, erebor: 7 };
-                                const scroller = scroll?.el;
-                                if (scroller) scroller.scrollTo({ top: (scroller.scrollHeight / 8) * (targetPages[pin.id] || 1), behavior: 'smooth' });
-                            }}
-                        >
-                            {pin.pulse && (
-                                <>
-                                    <span className="absolute w-12 h-12 rounded-full animate-ping" style={{ background: pin.glow }} />
-                                    <span className="absolute w-8 h-8 rounded-full animate-pulse" style={{ background: pin.glow }} />
-                                </>
-                            )}
-                            <div className="relative w-4 h-4 rounded-full border-2 border-white/90 flex items-center justify-center z-10" style={{ background: `radial-gradient(circle, white 20%, ${pin.color} 80%)`, boxShadow: `0 0 ${hoveredPin === pin.id ? '22px' : '12px'} ${pin.glow}`, transform: `scale(${hoveredPin === pin.id ? 1.4 : 1})`, transition: 'all 0.2s ease-out' }}>
-                                <span className="w-1.5 h-1.5 rounded-full bg-stone-950" />
-                            </div>
+                    {PINS.map((pin) => {
+                        const isHovered = hoveredPin === pin.id;
+                        return (
+                            <button
+                                key={pin.id}
+                                type="button"
+                                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group pointer-events-auto cursor-pointer focus:outline-none active:scale-[0.97]"
+                                style={{
+                                    left: pin.left,
+                                    top: pin.top,
+                                    transition: 'transform 160ms var(--ease-out)'
+                                }}
+                                onMouseEnter={() => setHoveredPin(pin.id)}
+                                onMouseLeave={() => setHoveredPin(null)}
+                                onFocus={() => setHoveredPin(pin.id)}
+                                onBlur={() => setHoveredPin(null)}
+                                onClick={() => {
+                                    const targetPages = { shire: 1.5, forest: 3.5, moria: 5.5, erebor: 7.5 };
+                                    const scroller = scroll?.el;
+                                    if (scroller) {
+                                        const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+                                        scroller.scrollTo({ top: maxScroll * ((targetPages[pin.id] || 1.5) / 8), behavior: 'smooth' });
+                                    }
+                                }}
+                            >
+                                {pin.pulse && !shouldReduceMotion && (
+                                    <span
+                                        className="absolute top-0 w-9 h-9 -translate-y-2.5 rounded-full animate-pulse"
+                                        style={{ background: pin.glow }}
+                                    />
+                                )}
                                 <div
-                                    className="mt-2.5 px-3 py-2 bg-stone-950/92 backdrop-blur-md border rounded-lg text-center z-10 max-w-[200px] md:max-w-[220px] shadow-[0_8px_24px_rgba(0,0,0,0.8)]"
+                                    className="relative w-4 h-4 rounded-full border-2 border-white/90 flex items-center justify-center z-10"
                                     style={{
-                                        borderColor: pin.color + (hoveredPin === pin.id ? 'aa' : '44'),
-                                        transform: `scale(${hoveredPin === pin.id ? 1.05 : 0.96}) translateY(${hoveredPin === pin.id ? -3 : 0}px)`,
-                                        transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-                                        opacity: hoveredPin === pin.id ? 1 : pin.pulse ? 0.95 : 0.8
+                                        background: `radial-gradient(circle, white 20%, ${pin.color} 80%)`,
+                                        boxShadow: `0 0 ${isHovered ? '22px' : '12px'} ${pin.glow}`,
+                                        transform: `scale(${isHovered ? 1.32 : 1})`,
+                                        transition: 'transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out)'
                                     }}
                                 >
-                                    <span className="text-[9px] font-sans uppercase tracking-widest block font-bold mb-0.5" style={{ color: pin.color }}>
+                                    <span className="w-1.5 h-1.5 rounded-full bg-stone-950" />
+                                </div>
+                                <div
+                                    className="mt-2.5 px-3.5 py-2.5 fantasy-card border rounded-2xl text-center z-10 w-[178px] md:w-[210px]"
+                                    style={{
+                                        transformOrigin: 'top center',
+                                        borderColor: pin.color + (isHovered ? 'bb' : '50'),
+                                        transform: `scale(${isHovered ? 1.03 : 0.97}) translateY(${isHovered ? -2 : 0}px)`,
+                                        transition: 'transform 200ms var(--ease-out), opacity 180ms var(--ease-out), border-color 180ms var(--ease-out)',
+                                        opacity: isHovered ? 1 : pin.pulse ? 0.96 : 0.86
+                                    }}
+                                >
+                                    <span className="text-[9px] font-sans uppercase tracking-[0.2em] block font-bold mb-0.5" style={{ color: pin.color }}>
                                         {pin.label}
                                     </span>
                                     <span className="text-xs font-cinzel font-bold text-amber-100 block leading-tight">
                                         {pin.name}
                                     </span>
-                                    <span className="text-[10px] font-sans text-slate-300 block mt-1 leading-snug">
+                                    <span className="text-[10px] font-sans text-slate-300/95 block mt-1 leading-snug">
                                         {pin.desc}
                                     </span>
                                 </div>
-                            </div>
-                    ))}
-                        </div>
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
-
-                <header className="relative z-30 w-full px-6 md:px-12 py-5 flex justify-end items-center pointer-events-none" style={{ opacity: uiOpacity }}>
-                    <a
-                        href="mailto:ignacio6bruzzesi@gmail.com"
-                        className="px-4 py-1.5 bg-amber-600/90 hover:bg-amber-500 text-stone-950 font-cinzel font-bold text-xs rounded border border-amber-300/60 transition-all shadow-[0_0_15px_rgba(245,158,11,0.4)] pointer-events-auto cursor-pointer"
-                    >
-                        HABLEMOS
-                    </a>
-                </header>
-            </div>
-            );
-}
+        </div>
+    );
+});

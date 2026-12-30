@@ -1,11 +1,11 @@
 import React, { useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF, useAnimations, useScroll } from '@react-three/drei';
+import { useGLTF, useAnimations } from '@react-three/drei';
 import { ModelErrorBoundary } from './Models';
+import { scrollStore } from './scrollStore';
 
 function HobbitInternal(props) {
     const groupRef = useRef();
-    const scroll = useScroll();
     const { scene, animations } = useGLTF('/models/hobbit.glb');
     const { actions } = useAnimations(animations, groupRef);
 
@@ -18,10 +18,9 @@ function HobbitInternal(props) {
 
     useFrame((state) => {
         if (groupRef.current) {
-            // Solo visible en el capítulo 1 (La Comarca) hasta el corte negro
-            if (scroll) {
-                groupRef.current.visible = scroll.offset < 0.350;
-            }
+            const visible = scrollStore.progress >= 0.003 && scrollStore.progress < 0.350;
+            groupRef.current.visible = visible;
+            if (!visible) return;
 
             const time = state.clock.elapsedTime * 6;
             // Bamboleo suave centrado
@@ -33,12 +32,15 @@ function HobbitInternal(props) {
 
     return (
         <group ref={groupRef} {...props}>
+            {/* Sombra de contacto suave bajo los pies (0 costo de shadow-map) */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+                <circleGeometry args={[0.42, 16]} />
+                <meshBasicMaterial color="#090d08" transparent opacity={0.45} depthWrite={false} />
+            </mesh>
             <primitive
                 object={scene}
                 scale={1.2}
                 rotation={[0, Math.PI, 0]}
-                castShadow
-                receiveShadow
             />
         </group>
     );

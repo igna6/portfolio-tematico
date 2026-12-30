@@ -1,17 +1,29 @@
-import React, { useRef, Suspense, useMemo } from 'react';
+import React, { useRef, Suspense, useMemo, useEffect } from 'react';
+import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { Sparkles, useScroll, MeshReflectorMaterial } from '@react-three/drei';
+import { Sparkles } from '@react-three/drei';
+import { scrollStore } from './scrollStore';
 import { createMarbleTextures, createStoneTileTextures } from './ProceduralTextures';
 import {
+    InstancedGLB,
     DwarfColumn,
     DwarfShield,
-    GoldPileModel,
-    Rock1,
-    Rock2,
     BrazierModel,
     FireModel,
     StoneArch
 } from './Models';
+
+// Montículos de oro originales mejor ubicados: despejan la alfombra real (|x| > 3.6) y flanquean el Trono y las columnas sin chocar con los braseros
+const EREBOR_GOLD = [
+    { position: [-4.6, 0, -10.8], scale: 4.6, rotation: [0, 0.3, 0] },
+    { position: [4.6, 0, -10.8], scale: 4.6, rotation: [0, -0.3, 0] },
+    { position: [-5.4, 0, -13.6], scale: 4.1, rotation: [0, 1.1, 0] },
+    { position: [5.4, 0, -13.6], scale: 4.1, rotation: [0, -1.1, 0] },
+    { position: [-4.4, 0, -6.2], scale: 3.7, rotation: [0, 0.6, 0] },
+    { position: [4.4, 0, -6.2], scale: 3.7, rotation: [0, -0.6, 0] },
+    { position: [-5.1, 0, -2.6], scale: 3.9, rotation: [0, 1.4, 0] },
+    { position: [5.1, 0, -2.6], scale: 3.9, rotation: [0, -1.4, 0] },
+];
 
 // 👑 Trono Monumental Esculpido de Erebor (Geometría Enana & Oro)
 export function ProceduralThrone({ position = [0, 0, 0], scale = 1 }) {
@@ -112,6 +124,40 @@ export function ProceduralThrone({ position = [0, 0, 0], scale = 1 }) {
     );
 }
 
+// 🏛️ COLUMNA ENANA COMPLETA: zócalo de apoyo + fuste .glb + capitel conectado a la viga del techo
+function EreborColumnAssembly({ position = [0, 0, 0], rotation = [0, 0, 0] }) {
+    return (
+        <group position={position}>
+            {/* Zócalo escalonado de apoyo en el piso */}
+            <mesh position={[0, 0.16, 0]} receiveShadow>
+                <boxGeometry args={[2.1, 0.32, 2.1]} />
+                <meshStandardMaterial color="#181d28" roughness={0.78} metalness={0.3} />
+            </mesh>
+            <mesh position={[0, 0.36, 0]} receiveShadow>
+                <boxGeometry args={[1.75, 0.12, 1.75]} />
+                <meshStandardMaterial color="#242c3d" roughness={0.65} metalness={0.35} />
+            </mesh>
+
+            {/* Columna tallada original apoyada sobre el zócalo */}
+            <DwarfColumn position={[0, 0.4, 0]} scale={1.3} rotation={rotation} />
+
+            {/* Extensión superior de fuste y collarín dorado para apoyar en el capitel de RoyalHallArch (y=6.625..6.9) */}
+            <mesh position={[0, 5.55, 0]} receiveShadow>
+                <boxGeometry args={[1.25, 2.35, 1.25]} />
+                <meshStandardMaterial color="#1e2533" roughness={0.65} metalness={0.35} />
+            </mesh>
+            <mesh position={[0, 6.45, 0]}>
+                <boxGeometry args={[1.65, 0.18, 1.65]} />
+                <meshStandardMaterial color="#b48318" roughness={0.28} metalness={0.85} />
+            </mesh>
+            <mesh position={[0, 6.7, 0]}>
+                <boxGeometry args={[1.9, 0.35, 1.75]} />
+                <meshStandardMaterial color="#232b3b" roughness={0.6} metalness={0.35} />
+            </mesh>
+        </group>
+    );
+}
+
 // 🏛️ VIGA REAL DE TECHO EN EREBOR CON CAPITELES ALINEADOS Y DETALLES DORADOS
 function RoyalHallArch({ z }) {
     return (
@@ -138,15 +184,22 @@ function RoyalHallArch({ z }) {
 }
 
 export function EreborSection() {
-    const scroll = useScroll();
     const groupRef = useRef();
     const marbleTextures = useMemo(() => createMarbleTextures(10, 12), []);
     const wallTextures = useMemo(() => createStoneTileTextures(10, 5), []);
 
+    useEffect(() => {
+        return () => {
+            marbleTextures.map?.dispose();
+            marbleTextures.bumpMap?.dispose();
+            wallTextures.map?.dispose();
+            wallTextures.bumpMap?.dispose();
+        };
+    }, [marbleTextures, wallTextures]);
+
     useFrame(() => {
-        if (!scroll) return;
-        // Erebor es exclusivamente visible desde el corte negro de Cap III hasta el final
-        const isNearErebor = scroll.offset >= 0.850 && scroll.offset <= 1.0;
+        const p = scrollStore.progress;
+        const isNearErebor = p >= 0.850 && p <= 1.0;
         if (groupRef.current) {
             groupRef.current.visible = isNearErebor;
         }
@@ -154,37 +207,31 @@ export function EreborSection() {
 
     return (
         <group ref={groupRef} position={[0, 0, -90]} name="erebor-biome">
-            {/* Suelo amplio de mármol oscuro pulido con reflejos reales del salón */}
-            <mesh position={[0, 0.01, -5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            {/* Suelo amplio de mármol oscuro pulido con reflejo IBL intenso */}
+            <mesh position={[0, 0.01, -5]} rotation={[-Math.PI / 2, 0, 0]}>
                 <planeGeometry args={[62, 68]} />
-                <MeshReflectorMaterial
-                    blur={[300, 100]}
-                    resolution={512}
-                    mixBlur={0.9}
-                    mixStrength={18}
-                    roughness={0.55}
-                    depthScale={1.0}
-                    minDepthThreshold={0.4}
-                    maxDepthThreshold={1.4}
-                    color="#151a24"
-                    metalness={0.45}
+                <meshStandardMaterial
+                    color="#141923"
+                    roughness={0.2}
+                    metalness={0.82}
+                    envMapIntensity={1.45}
                     map={marbleTextures.map}
                     bumpMap={marbleTextures.bumpMap}
                     bumpScale={0.04}
                 />
             </mesh>
 
-            {/* 🟥 ALFOMBRA REAL CARMESÍ Y BORDE DORADO HACIA EL TRONO */}
-            <mesh position={[0, 0.025, -1.5]} receiveShadow>
-                <boxGeometry args={[3.2, 0.02, 15]} />
+            {/* 🟥 ALFOMBRA REAL CARMESÍ Y BORDE DORADO CONECTANDO HASTA LA ESCALINATA DEL TRONO */}
+            <mesh position={[0, 0.025, -0.5]} receiveShadow>
+                <boxGeometry args={[3.2, 0.02, 16.5]} />
                 <meshStandardMaterial color="#5c1111" roughness={0.82} />
             </mesh>
-            <mesh position={[-1.68, 0.028, -1.5]}>
-                <boxGeometry args={[0.16, 0.025, 15]} />
+            <mesh position={[-1.68, 0.028, -0.5]}>
+                <boxGeometry args={[0.16, 0.025, 16.5]} />
                 <meshStandardMaterial color="#d4a017" roughness={0.25} metalness={0.9} />
             </mesh>
-            <mesh position={[1.68, 0.028, -1.5]}>
-                <boxGeometry args={[0.16, 0.025, 15]} />
+            <mesh position={[1.68, 0.028, -0.5]}>
+                <boxGeometry args={[0.16, 0.025, 16.5]} />
                 <meshStandardMaterial color="#d4a017" roughness={0.25} metalness={0.9} />
             </mesh>
 
@@ -232,93 +279,65 @@ export function EreborSection() {
                     metalness={0.18}
                 />
             </mesh>
-            <pointLight position={[0, 4.5, -15.5]} color="#f59e0b" intensity={6.5} distance={22} decay={2} />
-
-            {/* 👑 Trono Real centrado e iluminado cálidamente */}
-            <ProceduralThrone position={[0, 0, -11]} scale={1.3} />
-
-            {/* Iluminación arquitectónica directa sobre el Trono Real (sin cono ni rombo flotante) */}
+            {/* Iluminación arquitectónica optimizada sobre el Trono Real (1 spot + 2 puntos cálidos) */}
             <spotLight
                 position={[0, 14, -3]}
                 target-position={[0, 2.2, -10.5]}
                 color="#fde047"
-                intensity={14.0}
-                angle={0.55}
+                intensity={16.0}
+                angle={0.58}
                 penumbra={0.8}
-                distance={32}
-                castShadow
+                distance={34}
             />
-            <pointLight position={[0, 4.8, -8.5]} color="#fde047" intensity={5.5} distance={18} decay={2} />
-            <pointLight position={[0, 3.2, 0]} color="#fbbf24" intensity={4.5} distance={24} decay={2} />
+            <pointLight position={[0, 5.0, -9.5]} color="#f59e0b" intensity={8.0} distance={24} decay={2} />
+            <pointLight position={[0, 3.5, -2.5]} color="#ff8c1a" intensity={6.5} distance={24} decay={2} />
 
-            {/* Columnas masivas con escudos enanos y braseros con fuego real */}
+            {/* 👑 Trono Real centrado + haz de luz catedralicio descendente */}
+            <ProceduralThrone position={[0, 0, -11.5]} scale={1.3} />
+            <mesh position={[0, 5.2, -11.1]} rotation={[0.14, 0, 0]}>
+                <cylinderGeometry args={[0.9, 3.2, 10.5, 10, 1, true]} />
+                <meshBasicMaterial color="#fde68a" transparent opacity={0.055} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+            </mesh>
+
+            {/* Columnas masivas apoyando en las vigas del techo + escudos enanos al ras y braseros alineados al pasillo real */}
             <Suspense fallback={null}>
-                <DwarfColumn position={[-7.0, 0, 1]} scale={1.3} rotation={[0, 0.1, 0]} />
-                <DwarfColumn position={[-7.0, 0, -6]} scale={1.3} rotation={[0, -0.15, 0]} />
-                <DwarfColumn position={[-7.0, 0, -13]} scale={1.3} rotation={[0, 0.1, 0]} />
+                <EreborColumnAssembly position={[-7.0, 0, 1]} rotation={[0, 0, 0]} />
+                <EreborColumnAssembly position={[-7.0, 0, -6]} rotation={[0, 0, 0]} />
+                <EreborColumnAssembly position={[-7.0, 0, -13]} rotation={[0, 0, 0]} />
 
-                <DwarfColumn position={[7.0, 0, 1]} scale={1.3} rotation={[0, -0.1, 0]} />
-                <DwarfColumn position={[7.0, 0, -6]} scale={1.3} rotation={[0, 0.2, 0]} />
-                <DwarfColumn position={[7.0, 0, -13]} scale={1.3} rotation={[0, -0.15, 0]} />
+                <EreborColumnAssembly position={[7.0, 0, 1]} rotation={[0, 0, 0]} />
+                <EreborColumnAssembly position={[7.0, 0, -6]} rotation={[0, 0, 0]} />
+                <EreborColumnAssembly position={[7.0, 0, -13]} rotation={[0, 0, 0]} />
 
-                <DwarfShield position={[-5.9, 2.8, 1.0]} scale={0.75} rotation={[0, Math.PI / 2, 0]} />
-                <DwarfShield position={[5.9, 2.8, 1.0]} scale={0.75} rotation={[0, -Math.PI / 2, 0]} />
-                <DwarfShield position={[-5.9, 2.8, -6.0]} scale={0.75} rotation={[0, Math.PI / 2, 0]} />
-                <DwarfShield position={[5.9, 2.8, -6.0]} scale={0.75} rotation={[0, -Math.PI / 2, 0]} />
+                {/* Escudos montados exactamente sobre la cara interior de las columnas (sin flotar) */}
+                <DwarfShield position={[-6.12, 3.1, 1.0]} scale={0.78} rotation={[0, Math.PI / 2, 0]} />
+                <DwarfShield position={[6.12, 3.1, 1.0]} scale={0.78} rotation={[0, -Math.PI / 2, 0]} />
+                <DwarfShield position={[-6.12, 3.1, -6.0]} scale={0.78} rotation={[0, Math.PI / 2, 0]} />
+                <DwarfShield position={[6.12, 3.1, -6.0]} scale={0.78} rotation={[0, -Math.PI / 2, 0]} />
 
-                <BrazierModel position={[-3.5, 0, -7.5]} scale={0.55} />
-                <FireModel position={[-3.5, 0.42, -7.5]} scale={0.55} />
-                <BrazierModel position={[3.5, 0, -7.5]} scale={0.55} />
-                <FireModel position={[3.5, 0.42, -7.5]} scale={0.55} />
+                {/* Braseros reales alineados simétricamente flanqueando la alfombra carmesí */}
+                <BrazierModel position={[-2.55, 0, -7.6]} scale={0.56} />
+                <FireModel position={[-2.55, 0.43, -7.6]} scale={0.56} />
+                <BrazierModel position={[2.55, 0, -7.6]} scale={0.56} />
+                <FireModel position={[2.55, 0.43, -7.6]} scale={0.56} />
 
-                <BrazierModel position={[-3.8, 0, -1.5]} scale={0.5} />
-                <FireModel position={[-3.8, 0.38, -1.5]} scale={0.5} />
-                <BrazierModel position={[3.8, 0, -1.5]} scale={0.5} />
-                <FireModel position={[3.8, 0.38, -1.5]} scale={0.5} />
+                <BrazierModel position={[-2.55, 0, -3.2]} scale={0.54} />
+                <FireModel position={[-2.55, 0.41, -3.2]} scale={0.54} />
+                <BrazierModel position={[2.55, 0, -3.2]} scale={0.54} />
+                <FireModel position={[2.55, 0.41, -3.2]} scale={0.54} />
             </Suspense>
 
-            {/* Luz cálida de los cuatro braseros del salón real */}
-            <pointLight position={[-3.5, 1.2, -7.5]} color="#ff7a00" intensity={4.5} distance={14} decay={2} />
-            <pointLight position={[3.5, 1.2, -7.5]} color="#ff7a00" intensity={4.5} distance={14} decay={2} />
-            <pointLight position={[-3.8, 1.2, -1.5]} color="#ff7a00" intensity={3.8} distance={12} decay={2} />
-            <pointLight position={[3.8, 1.2, -1.5]} color="#ff7a00" intensity={3.8} distance={12} decay={2} />
+            {/* 💰 TESORO DE SMAUG INSTANCIADO EN GPU (1 draw call, despejando el corredor central) */}
+            <InstancedGLB path="/models/gold_pile.glb" instances={EREBOR_GOLD} />
 
-            {/* 💰 RIQUEZA Y TESORO DE SMAUG */}
-            <Suspense fallback={null}>
-                <GoldPileModel position={[-3.6, 0, -8.5]} scale={4.5} />
-                <GoldPileModel position={[3.6, 0, -8.5]} scale={4.8} />
-                <GoldPileModel position={[-4.5, 0, -12]} scale={4.0} />
-                <GoldPileModel position={[4.6, 0, -12]} scale={4.2} />
-
-                <GoldPileModel position={[-2.2, 0, -5.0]} scale={3.6} />
-                <GoldPileModel position={[2.4, 0, -5.0]} scale={3.8} />
-                <GoldPileModel position={[0.0, 0, -3.2]} scale={3.2} />
-
-                <GoldPileModel position={[-5.8, 0, -2.5]} scale={4.0} />
-                <GoldPileModel position={[5.8, 0, -2.5]} scale={4.2} />
-                <GoldPileModel position={[-3.0, 0, 0.5]} scale={3.0} />
-                <GoldPileModel position={[3.0, 0, 0.5]} scale={3.2} />
-
-                <Rock1 position={[-6.0, 0, -0.5]} scale={1.1} />
-                <Rock2 position={[6.0, 0, -1.0]} scale={1.2} />
-            </Suspense>
-
-            {/* ✨ Polvillo áureo en suspensión y partículas celestiales */}
+            {/* ✨ Polvillo áureo en suspensión */}
             <Sparkles
-                count={200}
-                scale={[24, 16, 28]}
-                position={[0, 5, -8]}
-                size={4.0}
-                speed={0.5}
+                count={36}
+                scale={[20, 12, 22]}
+                position={[0, 4.5, -8]}
+                size={3.2}
+                speed={0.32}
                 color="#facc15"
-            />
-            <Sparkles
-                count={90}
-                scale={[18, 12, 22]}
-                position={[0, 4, -8]}
-                size={2.5}
-                speed={0.3}
-                color="#ffffff"
             />
         </group>
     );
